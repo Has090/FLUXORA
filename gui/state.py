@@ -1,0 +1,77 @@
+"""Shared session data. Tabs read from here and listen to its signals."""
+
+from typing import Any, Dict, List, Optional, Set
+
+from PyQt5.QtCore import QObject, pyqtSignal
+
+from core import analyzer, keyderive, nist_tests
+
+
+class AppState(QObject):
+    harvested_changed = pyqtSignal()
+    analysis_changed = pyqtSignal()
+    vault_changed = pyqtSignal()
+    exploit_changed = pyqtSignal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.min_entropy_threshold: float = analyzer.MIN_ENTROPY_THRESHOLD
+        self.dispersion_threshold: float = analyzer.DISPERSION_THRESHOLD
+        self.harvested: Dict[str, bytes] = {}
+        self.simulated: Set[str] = set()
+        self.analyses: List[Dict[str, Any]] = []
+        self.passing: Dict[str, bytes] = {}
+        self.vault: Optional[Dict[str, Any]] = None
+        self.nist_rows: List[Dict[str, Any]] = []
+        self.exploit: Optional[Dict[str, Any]] = None
+
+    # ---- Module 1 -> 2 -------------------------------------------------------
+    def set_harvest(self, data: Dict[str, bytes], simulated: Set[str]) -> None:
+        self.harvested = dict(data)
+        self.simulated = set(simulated)
+        self._clear_vault()
+        self.harvested_changed.emit()
+        self.reanalyze()
+
+    def reanalyze(self) -> None:
+        """Runs the quality analyzer + security gate with the current thresholds."""
+        if self.harvested:
+            self.analyses, self.passing = analyzer.analyze_all_sources(
+                self.harvested,
+                min_entropy_threshold=self.min_entropy_threshold,
+                dispersion_threshold=self.dispersion_threshold,
+            )
+        else:
+            self.analyses, self.passing = [], {}
+        # A vault made from a different set of passing sources is no longer valid.
+        if self.vault is not None and set(self.vault["passing_source_names"]) != set(self.passing):
+            self._clear_vault()
+        self.analysis_changed.emit()
+
+    def set_thresholds(self, min_entropy: float, dispersion: float) -> None:
+        self.min_entropy_threshold = min_entropy
+        self.dispersion_threshold = dispersion
+        self.reanalyze()
+
+    # ---- Module 3 ------------------------------------------------------------
+    def derive(self) -> Dict[str, Any]:
+        """Only possible when at least one source passed the gate (keyderive enforces it too)."""
+        vault = keyderive.derive_keys_and_streams(self.passing)
+        self.vault = vault
+        self.nist_rows = nist_tests.compare_raw_vs_hkdf(
+            raw_bytes=vault["raw_nist_stream"], hkdf_bytes=vault["hkdf_nist_stream"]
+        )
+        self.vault_changed.emit()
+        return vault
+
+    def _clear_vault(self) -> None:
+        had_vault = self.vault is not None
+        self.vault = None
+        self.nist_rows = []
+        if had_vault:
+            self.vault_changed.emit()
+
+    # ---- Module 4 ------------------------------------------------------------
+    def set_exploit(self, result: Dict[str, Any]) -> None:
+        self.exploit = result
+        self.exploit_changed.emit()

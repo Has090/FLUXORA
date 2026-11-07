@@ -1,0 +1,292 @@
+"""Tests for the backend modules (no GUI, no real hardware needed).
+
+Run from the project folder:   python -m pytest -q
+"""
+
+import hashlib
+import json
+import os
+
+import numpy as np
+import pytest
+
+from core import analyzer, attack, ingestion, keyderive, nist_tests, report, vault_store
+
+
+# ----------------------------------------------------------------------------- helpers
+def good_block(seed: int = 1, n: int = 4096) -> bytes:
+    """Deterministic high-quality bytes (so the tests never fail by chance)."""
+    return bytes(np.random.default_rng(seed).integers(0, 256, n, dtype=np.uint8))
+
+
+class FakeCap:
+    """Stands in for cv2.VideoCapture."""
+
+    static = False
+
+    def __init__(self, index=0):
+        self.index = index
+        self._rng = np.random.default_rng(7)
+
+    def isOpened(self):
+        return True
+
+    def read(self):
+        if FakeCap.static:
+            return True, np.full((48, 64, 3), 100, np.uint8)
+        return True, self._rng.integers(0, 256, (48, 64, 3), dtype=np.uint8)
+
+    def release(self):
+        pass
+
+
+class FakeCV:
+    VideoCapture = FakeCap
+
+
+class FakeSD:
+    last_device = "unset"
+
+    @staticmethod
+    def rec(frames, samplerate, channels, dtype, device=None):
+        FakeSD.last_device = device
+        return np.random.default_rng(3).integers(-2000, 2000, (frames, 1), dtype=np.int16)
+
+    @staticmethod
+    def wait():
+        pass
+
+    @staticmethod
+    def query_devices():
+        return [
+            {"name": "Mic A", "max_input_channels": 1},
+            {"name": "Speakers", "max_input_channels": 0},
+        ]
+
+
+# ----------------------------------------------------------------------------- ingestion
+def test_pack_lsb_bits_gives_exact_length():
+    assert len(ingestion.pack_lsb_bits(np.ones(100, dtype=np.uint8), 4096)) == 4096
+    assert len(ingestion.pack_lsb_bits(np.ones(10**6, dtype=np.uint8), 4096)) == 4096
+
+
+def test_timing_jitter_returns_block():
+    assert len(ingestion.capture_timing_jitter(512)) == 512
+
+
+def test_camera_capture_with_fake_webcam(monkeypatch):
+    monkeypatch.setattr(ingestion, "cv2", FakeCV)
+    FakeCap.static = False
+    frames = []
+    block = ingestion.capture_camera(4096, device_index=2, preview_cb=frames.append)
+    assert len(block) == 4096 and len(frames) == 1 and frames[0].shape == (48, 64, 3)
+    assert analyzer.evaluate_source("Camera", block)["passed"]
+
+
+def test_static_camera_is_all_zero_and_gets_blocked(monkeypatch):
+    """A covered / frozen camera gives identical frames -> LSB of difference is always 0."""
+    monkeypatch.setattr(ingestion, "cv2", FakeCV)
+    FakeCap.static = True
+    try:
+        block = ingestion.capture_camera(4096)
+    finally:
+        FakeCap.static = False
+    assert block == bytes(4096)
+    assert analyzer.evaluate_source("Camera", block)["verdict"] == "BLOCKED"
+
+
+def test_microphone_capture_uses_selected_device(monkeypatch):
+    monkeypatch.setattr(ingestion, "sd", FakeSD)
+    block = ingestion.capture_microphone(4096, device=5)
+    assert len(block) == 4096 and FakeSD.last_device == 5
+    assert ingestion.list_input_devices() == [(0, "Mic A")]
+    assert ingestion.microphone_available()
+
+
+def test_missing_drivers_do_not_crash(monkeypatch):
+    monkeypatch.setattr(ingestion, "sd", None)
+    monkeypatch.setattr(ingestion, "cv2", None)
+    assert not ingestion.microphone_available() and not ingestion.camera_available()
+    assert ingestion.list_input_devices() == []
+    with pytest.raises(RuntimeError):
+        ingestion.capture_microphone()
+    with pytest.raises(RuntimeError):
+        ingestion.capture_camera()
+
+
+def test_simulated_weak_source_is_blocked():
+    result = analyzer.evaluate_source("Camera", ingestion.simulate_weak_source())
+    assert result["verdict"] == "BLOCKED" and result["min_entropy"] == 0.0
+
+
+# ----------------------------------------------------------------------------- analyzer
+def test_gate_passes_random_and_blocks_constant():
+    results, passing = analyzer.analyze_all_sources(
+        {"good": good_block(), "dead": bytes(4096), "stuck": b"\xAA" * 4096}
+    )
+    verdicts = {r["source"]: r["verdict"] for r in results}
+    assert verdicts == {"good": "PASS", "dead": "BLOCKED", "stuck": "BLOCKED"}
+    assert list(passing) == ["good"]
+
+
+def test_thresholds_are_respected():
+    block = good_block()
+    assert analyzer.evaluate_source("x", block, min_entropy_threshold=7.9)["verdict"] == "BLOCKED"
+    assert analyzer.evaluate_source("x", block, dispersion_threshold=10_000)["verdict"] == "BLOCKED"
+    assert analyzer.evaluate_source("x", block, min_entropy_threshold=1, dispersion_threshold=1)["passed"]
+
+
+def test_cluster_windows_matches_dispersion_score():
+    block = good_block(5)
+    features, labels, centres = analyzer.cluster_windows(block)
+    score, features2 = analyzer.compute_kmeans_dispersion(block)
+    assert features.shape == features2.shape == (64, 3)
+    assert labels.shape == (64,) and centres.shape == (2, 3)
+    recomputed = float(np.mean(np.linalg.norm(features - centres[labels], axis=1)))
+    assert recomputed == pytest.approx(score)
+
+
+# ----------------------------------------------------------------------------- key derivation
+def test_key_derivation_is_blocked_without_passing_sources():
+    with pytest.raises(ValueError):
+        keyderive.derive_keys_and_streams({})
+
+
+def test_key_derivation_outputs():
+    vault = keyderive.derive_keys_and_streams({"a": good_block(1), "b": good_block(2)})
+    assert len(vault["aes_key"]) == 32
+    assert len(vault["ecdsa_private_key_hex"]) == 64
+    assert len(vault["ecdsa_public_key_hex"]) == 130 and vault["ecdsa_public_key_hex"].startswith("04")
+    assert len(vault["signature_nonce_128_hex"]) == 32
+    assert len(vault["hkdf_nist_stream"]) == 4096 and len(vault["ikm"]) == 8192
+    assert vault["gcm_verified"] is True
+
+
+def test_two_derivations_differ_because_of_random_salt():
+    sources = {"a": good_block(1)}
+    assert (keyderive.derive_keys_and_streams(sources)["aes_key_hex"]
+            != keyderive.derive_keys_and_streams(sources)["aes_key_hex"])
+
+
+# ----------------------------------------------------------------------------- NIST
+def test_nist_fails_constant_and_passes_hkdf_output():
+    assert all(not r["passed"] for r in nist_tests.run_nist_suite(bytes(4096)))
+    vault = keyderive.derive_keys_and_streams({"a": good_block(1)})
+    assert all(r["passed"] for r in nist_tests.run_nist_suite(vault["hkdf_nist_stream"]))
+
+
+def test_nist_comparison_shows_hkdf_cannot_fix_nothing_but_looks_random():
+    """Raw all-zero data fails, but hashing makes it *look* random - the exact danger the project shows."""
+    raw = bytes(4096)
+    hkdf_like = hashlib.sha256(raw).digest() * 128
+    rows = nist_tests.compare_raw_vs_hkdf(raw, hkdf_like)
+    assert [r["raw_status"] for r in rows] == ["FAIL", "FAIL", "FAIL"]
+
+
+# ----------------------------------------------------------------------------- attack
+def test_exploit_cracks_weak_key_but_not_gated_key():
+    progress = []
+    gated_key = os.urandom(32)
+    result = attack.run_low_entropy_exploit(
+        conditioned_aes_key=gated_key, weak_seed=123_456,
+        progress_cb=lambda phase, done, total: progress.append((phase, done, total)),
+    )
+    assert result["weak_compromised"] and result["weak_recovered_seed"] == 123_456
+    assert result["weak_recovered_plaintext"] == result["sample_message"]
+    assert result["strong_compromised"] is False and result["strong_attempts"] == attack.SEARCH_SPACE
+    phases = {p for p, _, _ in progress}
+    assert phases == {"weak", "strong"}
+    assert progress[-1] == ("strong", attack.SEARCH_SPACE, attack.SEARCH_SPACE)
+
+
+# ----------------------------------------------------------------------------- vault file
+@pytest.fixture()
+def vault():
+    return keyderive.derive_keys_and_streams({"a": good_block(1)})
+
+
+def test_vault_roundtrip_and_wrong_passphrase(tmp_path, vault):
+    path = str(tmp_path / "k.evault")
+    vault_store.save_vault(path, "correct horse battery", vault)
+    back = vault_store.load_vault(path, "correct horse battery")
+    assert back["aes_key_hex"] == vault["aes_key_hex"]
+    assert back["ecdsa_private_key_hex"] == vault["ecdsa_private_key_hex"]
+    assert back["signature_nonce_128_hex"] == vault["signature_nonce_128_hex"]
+    with pytest.raises(vault_store.VaultFileError):
+        vault_store.load_vault(path, "wrong passphrase!")
+
+
+def test_vault_file_never_contains_plain_secrets(tmp_path, vault):
+    path = str(tmp_path / "k.evault")
+    vault_store.save_vault(path, "correct horse battery", vault)
+    text = open(path, encoding="utf-8").read()
+    assert vault["aes_key_hex"] not in text and vault["ecdsa_private_key_hex"] not in text
+    assert vault["ecdsa_public_key_hex"] in text  # public key is meant to be readable
+
+
+def test_vault_detects_tampering_and_bad_input(tmp_path, vault):
+    path = str(tmp_path / "k.evault")
+    vault_store.save_vault(path, "correct horse battery", vault)
+    document = json.load(open(path, encoding="utf-8"))
+    document["ecdsa_public_key_hex"] = "04" + "11" * 64
+    json.dump(document, open(path, "w", encoding="utf-8"))
+    with pytest.raises(vault_store.VaultFileError):
+        vault_store.load_vault(path, "correct horse battery")
+
+    junk = tmp_path / "junk.evault"
+    junk.write_text("not json")
+    with pytest.raises(vault_store.VaultFileError):
+        vault_store.load_vault(str(junk), "anything long")
+    with pytest.raises(vault_store.VaultFileError):
+        vault_store.save_vault(str(tmp_path / "x.evault"), "short", vault)
+
+
+def test_public_key_pem_is_valid(vault):
+    pem = vault_store.public_key_pem(vault["ecdsa_public_key_hex"])
+    assert pem.startswith(b"-----BEGIN PUBLIC KEY-----")
+
+
+# ----------------------------------------------------------------------------- report
+def test_report_has_results_but_no_secret_keys(vault):
+    results, _ = analyzer.analyze_all_sources({"a": good_block(1), "Camera": bytes(4096)})
+    nist_rows = nist_tests.compare_raw_vs_hkdf(vault["raw_nist_stream"], vault["hkdf_nist_stream"])
+    text = report.build_report(results, 5.5, 50.0, 64, ["Camera"], vault, nist_rows, None)
+    assert "Camera (SIMULATED)" in text and "BLOCKED" in text and "PASS" in text
+    assert vault["ecdsa_public_key_hex"] in text
+    assert vault["aes_key_hex"] not in text and vault["ecdsa_private_key_hex"] not in text
+    assert "-0.0000" not in text
+
+
+def test_microphone_falls_back_to_device_default_rate(monkeypatch):
+    rates = []
+
+    class PickySD(FakeSD):
+        @staticmethod
+        def rec(frames, samplerate, channels, dtype, device=None):
+            rates.append(samplerate)
+            if samplerate == 44100:
+                raise RuntimeError("Invalid sample rate")
+            return np.random.default_rng(1).integers(-2000, 2000, (frames, 1), dtype=np.int16)
+
+        @staticmethod
+        def query_devices(device=None, kind=None):
+            return {"name": "Picky", "max_input_channels": 1, "default_samplerate": 48000.0}
+
+    monkeypatch.setattr(ingestion, "sd", PickySD)
+    assert len(ingestion.capture_microphone(4096)) == 4096
+    assert rates == [44100, 48000]
+
+
+def test_microphone_error_is_reported_if_both_rates_fail(monkeypatch):
+    class DeadSD(FakeSD):
+        @staticmethod
+        def rec(frames, samplerate, channels, dtype, device=None):
+            raise RuntimeError("no input device")
+
+        @staticmethod
+        def query_devices(device=None, kind=None):
+            return {"default_samplerate": 48000.0}
+
+    monkeypatch.setattr(ingestion, "sd", DeadSD)
+    with pytest.raises(RuntimeError, match="no input device"):
+        ingestion.capture_microphone(4096)

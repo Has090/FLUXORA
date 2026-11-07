@@ -1,0 +1,19 @@
+# Desktop GUI
+PyQt5>=5.15
+matplotlib>=3.7
+
+# Entropy analysis, clustering, NIST tests
+numpy>=1.24
+scipy>=1.10
+scikit-learn>=1.3
+
+# Sensors (webcam + microphone)
+opencv-python>=4.8
+sounddevice>=0.4
+
+# Cryptography (HKDF, AES-GCM, ECDSA, scrypt vault file)
+cryptography>=41.0
+
+# Only needed to run the tests / build the .exe
+pytest>=7.4
+pyinstaller>=6.0
