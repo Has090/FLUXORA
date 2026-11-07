@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLUXORA — Entropy Quality Assessment & Key Generation Tool</title>
+  <!-- Tailwind CSS (Offline local bundle with CDN fallback) -->
+  <script src="/static/libs/tailwind.js"></script>
+  <script>
+    if (typeof tailwind === 'undefined') {
+      document.write('<script src="https://cdn.tailwindcss.com"><\/script>');
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              200: '#BFDBFE',
+              500: '#3B82F6',
+              600: '#2563EB',
+              700: '#1D4ED8',
+              800: '#1E40AF',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Lucide Icons (Offline local bundle with CDN fallback) -->
+  <script src="/static/libs/lucide.min.js"></script>
+  <script>
+    if (typeof lucide === 'undefined') {
+      document.write('<script src="https://unpkg.com/lucide@latest"><\/script>');
+    }
+  </script>
+  <!-- Chart.js (Offline local bundle with CDN fallback) -->
+  <script src="/static/libs/chart.min.js"></script>
+  <script>
+    if (typeof Chart === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js"><\/script>');
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .mono {
+      font-family: 'Consolas', 'JetBrains Mono', monospace;
+    }
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased select-none">
+
+  <!-- Top App Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        
+        <!-- Brand & Title -->
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="text-xl font-extrabold text-brand-600 tracking-tight">FLUXORA</span>
+              <span class="text-slate-300">|</span>
+              <span class="text-sm font-semibold text-slate-800">Entropy Quality & Key Vault</span>
+            </div>
+            <p class="text-xs text-slate-500">CS3002 Information Security &bull; FAST-NU Lahore</p>
+          </div>
+        </div>
+
+        <!-- Team & Meta Pills -->
+        <div class="hidden md:flex items-center space-x-2">
+          <span class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+            Shawaiz Ali (L23-0510) &bull; Aimen Abdul (L23-0670) &bull; Hassan Raza (L23-3049)
+          </span>
+          <button onclick="downloadReport()" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>Export Report</span>
+          </button>
+          <button onclick="showOpenVaultModal()" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition">
+            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+            <span>Open Vault</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Viewport -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Segmented Navigation Tabs -->
+    <div class="flex p-1 space-x-1 bg-slate-200/70 rounded-xl max-w-2xl border border-slate-300/60 shadow-xs">
+      <button onclick="switchTab('harvest')" id="tab-btn-harvest" class="tab-btn flex-1 py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center justify-center space-x-2 bg-brand-600 text-white shadow-xs">
+        <i data-lucide="radio" class="w-4 h-4"></i>
+        <span>1. Harvest</span>
+        <span id="badge-harvest" class="hidden ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white text-brand-700 font-bold">0</span>
+      </button>
+      <button onclick="switchTab('analyze')" id="tab-btn-analyze" class="tab-btn flex-1 py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center justify-center space-x-2 text-slate-600 hover:text-slate-900">
+        <i data-lucide="cpu" class="w-4 h-4"></i>
+        <span>2. Analyze</span>
+        <span id="badge-analyze" class="hidden ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-slate-300 text-slate-800 font-bold">0/0</span>
+      </button>
+      <button onclick="switchTab('vault')" id="tab-btn-vault" class="tab-btn flex-1 py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center justify-center space-x-2 text-slate-600 hover:text-slate-900">
+        <i data-lucide="key" class="w-4 h-4"></i>
+        <span>3. Key Vault</span>
+        <span id="badge-vault" class="hidden ml-1 text-emerald-600 font-bold">&check;</span>
+      </button>
+      <button onclick="switchTab('attack')" id="tab-btn-attack" class="tab-btn flex-1 py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center justify-center space-x-2 text-slate-600 hover:text-slate-900">
+        <i data-lucide="crosshair" class="w-4 h-4"></i>
+        <span>4. Attack & NIST</span>
+        <span id="badge-attack" class="hidden ml-1 text-emerald-600 font-bold">&check;</span>
+      </button>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 1: HARVEST & SENSOR INGESTION                              -->
+    <!-- ============================================================== -->
+    <div id="tab-harvest" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left Column: Controls (5 cols) -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Hardware Entropy Sources</h2>
+            <p class="text-xs text-slate-500 mt-1">Collect physical environmental noise into 4,096-byte (32,768-bit) raw sample blocks.</p>
+          </div>
+
+          <!-- Source: Camera -->
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center space-x-3 cursor-pointer">
+                <input type="checkbox" id="src-camera" checked class="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
+                <span class="text-sm font-semibold text-slate-800 flex items-center space-x-1.5">
+                  <i data-lucide="camera" class="w-4 h-4 text-brand-600"></i>
+                  <span>Webcam (Frame Difference LSB)</span>
+                </span>
+              </label>
+              <button onclick="testCamera()" id="btn-test-camera" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg shadow-xs">
+                Test Camera
+              </button>
+            </div>
+            <div class="flex items-center space-x-3 text-xs pl-7">
+              <span class="text-slate-500">Device Index:</span>
+              <input type="number" id="camera-index" min="0" max="9" value="0" class="w-14 px-2 py-0.5 border border-slate-300 rounded bg-white text-center font-medium">
+              <span id="camera-status-text" class="text-slate-500 text-[11px] truncate"></span>
+            </div>
+            <!-- Snapshot Preview Box (hidden by default) -->
+            <div id="camera-preview-container" class="hidden pl-7 pt-1">
+              <img id="camera-preview-img" src="" class="w-48 rounded-lg border border-slate-200 shadow-xs" alt="Camera preview">
+            </div>
+          </div>
+
+          <!-- Source: Microphone -->
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center space-x-3 cursor-pointer">
+                <input type="checkbox" id="src-mic" checked class="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
+                <span class="text-sm font-semibold text-slate-800 flex items-center space-x-1.5">
+                  <i data-lucide="mic" class="w-4 h-4 text-brand-600"></i>
+                  <span>Microphone (PCM Audio LSB)</span>
+                </span>
+              </label>
+              <button onclick="refreshDevices()" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg shadow-xs">
+                Refresh
+              </button>
+            </div>
+            <div class="pl-7">
+              <select id="mic-device-select" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-medium text-slate-700">
+                <option value="">Default System Audio Input</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Source: Timing Jitter -->
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition">
+            <label class="flex items-center space-x-3 cursor-pointer">
+              <input type="checkbox" id="src-timing" checked class="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
+              <span class="text-sm font-semibold text-slate-800 flex items-center space-x-1.5">
+                <i data-lucide="clock" class="w-4 h-4 text-brand-600"></i>
+                <span>CPU Timing Jitter (Nanosecond Clock Drift)</span>
+              </span>
+            </label>
+            <p class="text-[11px] text-slate-500 pl-7 mt-1">High-resolution performance counter deltas from thread scheduling jitter.</p>
+          </div>
+
+          <!-- Demo Simulators Section -->
+          <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/60 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-900 flex items-center space-x-1">
+                <i data-lucide="beaker" class="w-3.5 h-3.5 text-amber-600"></i>
+                <span>Security Gate Demonstration</span>
+              </span>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-200 text-amber-800 rounded-full">DEMO SIMULATOR</span>
+            </div>
+            <label class="flex items-center space-x-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" id="sim-camera" class="w-3.5 h-3.5 text-amber-600 rounded border-amber-300">
+              <span>Simulate covered camera (constant zero bytes)</span>
+            </label>
+            <label class="flex items-center space-x-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" id="sim-mic" class="w-3.5 h-3.5 text-amber-600 rounded border-amber-300">
+              <span>Simulate silent microphone (constant zero bytes)</span>
+            </label>
+          </div>
+
+        </div>
+
+        <!-- Action Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div class="flex items-center space-x-3">
+            <button onclick="captureEntropy()" id="btn-capture" class="flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/20 transition flex items-center justify-center space-x-2">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+              <span>Capture Physical Entropy</span>
+            </button>
+            <button onclick="switchTab('analyze')" id="btn-proceed-analyze" disabled class="py-3 px-4 rounded-xl font-semibold text-sm bg-slate-100 text-slate-400 border border-slate-200 transition cursor-not-allowed">
+              <span>Analyze &rarr;</span>
+            </button>
+          </div>
+
+          <!-- Progress bar -->
+          <div id="harvest-progress-bar" class="hidden w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div class="bg-brand-600 h-2 rounded-full animate-pulse w-full"></div>
+          </div>
+
+          <!-- Status Alert Banner -->
+          <div id="harvest-status-banner" class="flex items-center space-x-2 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs">
+            <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i>
+            <span id="harvest-status-text">Select physical noise sources and click Capture Physical Entropy.</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Captured Streams (7 cols) -->
+      <div class="lg:col-span-7">
+        <div id="harvest-results-container" class="space-y-4">
+          <!-- Empty State -->
+          <div id="harvest-empty-state" class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center flex flex-col items-center justify-center">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-4">
+              <i data-lucide="database" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">No Entropy Harvested Yet</h3>
+            <p class="text-xs text-slate-500 max-w-sm mt-1">Configure physical hardware sensors on the left and click <b>Capture Physical Entropy</b> to collect 4,096-byte hardware noise blocks.</p>
+            <div class="mt-6 flex items-center space-x-2 text-xs text-slate-400">
+              <span class="px-2 py-1 rounded bg-slate-100 font-medium">1. Sensor Ingestion</span>
+              <span>&rarr;</span>
+              <span class="px-2 py-1 rounded bg-slate-100 font-medium">2. Quality Gate</span>
+              <span>&rarr;</span>
+              <span class="px-2 py-1 rounded bg-slate-100 font-medium">3. HKDF Vault</span>
+            </div>
+          </div>
+
+          <!-- Dynamic Streams List -->
+          <div id="harvest-streams-list" class="space-y-4"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 2: ML & STATISTICAL QUALITY GATE                           -->
+    <!-- ============================================================== -->
+    <div id="tab-analyze" class="tab-content hidden space-y-6">
+      
+      <!-- Thresholds Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Security Gatekeeper Thresholds</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Physical noise must pass both Shannon/Min-entropy and KMeans clustering before key derivation.</p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <button onclick="applyThresholds()" class="px-4 py-2 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-xs transition">
+              Apply Thresholds
+            </button>
+            <button onclick="resetThresholds()" class="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl transition">
+              Reset Defaults
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+          <!-- Min-Entropy Slider -->
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700">Min-Entropy Bound &ge;</span>
+              <span id="label-min-entropy" class="font-bold text-brand-600 font-mono">5.50 bits/B</span>
+            </div>
+            <input type="range" id="slider-min-entropy" min="0" max="8" step="0.1" value="5.5" oninput="updateThresholdLabel('min-entropy')" class="w-full accent-brand-600">
+          </div>
+
+          <!-- Dispersion Slider -->
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700">KMeans (k=2) Dispersion &ge;</span>
+              <span id="label-dispersion" class="font-bold text-brand-600 font-mono">50.0</span>
+            </div>
+            <input type="range" id="slider-dispersion" min="0" max="1000" step="5" value="50" oninput="updateThresholdLabel('dispersion')" class="w-full accent-brand-600">
+          </div>
+
+          <!-- Window Size Badge -->
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between text-xs">
+            <div>
+              <span class="font-semibold text-slate-700 block">Analysis Window Size</span>
+              <span class="text-slate-500 text-[11px]">Subdivided window chunks</span>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg font-bold bg-brand-50 text-brand-700 border border-brand-200 font-mono">64 Bytes</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verification Table Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">Statistical & Machine Learning Verification</h2>
+          <span id="gate-summary-pill" class="px-3 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-700">Awaiting Analysis</span>
+        </div>
+
+        <!-- Status Banner -->
+        <div id="analyze-banner" class="flex items-center space-x-2 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium">
+          <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i>
+          <span id="analyze-banner-text">Capture entropy in tab 1 to evaluate it here.</span>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Entropy Source</th>
+                <th class="py-3 px-3 text-right">Shannon (b/B)</th>
+                <th class="py-3 px-3 text-right">Min-Entropy (b/B)</th>
+                <th class="py-3 px-3 text-right">Bit Balance</th>
+                <th class="py-3 px-3 text-right">Window Mean</th>
+                <th class="py-3 px-3 text-right">Window Var</th>
+                <th class="py-3 px-3 text-right">Lag-1 Autocorr</th>
+                <th class="py-3 px-3 text-right">KMeans Dispersion</th>
+                <th class="py-3 px-4 text-center">Gate Verdict</th>
+              </tr>
+            </thead>
+            <tbody id="analyze-table-body" class="divide-y divide-slate-100 font-medium">
+              <tr>
+                <td colspan="9" class="py-8 text-center text-slate-400">No entropy analyzed yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="analyze-reason-box" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 font-mono hidden">
+        </div>
+      </div>
+
+      <!-- Visualizer Charts Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Entropy Phase Space & Distribution Visualizer</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Left: Byte distribution histogram (0–255). Right: 64-byte window feature space (Mean vs. Variance) classified by KMeans.</p>
+          </div>
+          <select id="chart-source-select" onchange="renderChartsForSelected()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg text-slate-700 shadow-xs">
+            <option value="">Select a Source...</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+          <!-- Histogram Chart -->
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+            <h3 class="text-xs font-bold text-slate-800">Byte Value Distribution (Uniformity)</h3>
+            <div class="h-64 relative">
+              <canvas id="canvas-histogram"></canvas>
+            </div>
+          </div>
+
+          <!-- Scatter Chart -->
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+            <h3 class="text-xs font-bold text-slate-800">KMeans Window Feature Space (Mean vs. Variance)</h3>
+            <div class="h-64 relative">
+              <canvas id="canvas-scatter"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Footer -->
+      <div class="flex items-center justify-between">
+        <button onclick="switchTab('harvest')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          &larr; Back to Harvest
+        </button>
+        <button onclick="switchTab('vault')" id="btn-proceed-vault" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow-md shadow-brand-500/20 transition">
+          Proceed to Key Vault &rarr;
+        </button>
+      </div>
+
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 3: HKDF CRYPTOGRAPHIC KEY VAULT                            -->
+    <!-- ============================================================== -->
+    <div id="tab-vault" class="tab-content hidden space-y-6">
+      
+      <!-- Derivation Pipeline Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">RFC 5869 HKDF-SHA256 Cryptographic Extraction</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Physical noise passing the gate is concatenated into Input Keying Material (IKM). HKDF-Extract conditions non-uniform entropy into a PRK with a 256-bit salt, and HKDF-Expand outputs cryptographically isolated keys.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200 gap-3">
+          <button onclick="deriveKeys()" id="btn-derive" class="py-2.5 px-5 rounded-xl font-bold text-xs bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/20 transition flex items-center justify-center space-x-2">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+            <span>Derive Cryptographic Keys (HKDF-SHA256)</span>
+          </button>
+          <div id="vault-derivation-meta" class="text-xs text-slate-600 font-medium">
+            Awaiting approved entropy sources...
+          </div>
+        </div>
+      </div>
+
+      <!-- Derived Keys Display Card -->
+      <div id="vault-keys-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 hidden">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">Cryptographic Key Vault</h2>
+          <span class="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200">Domain-Separated Keys</span>
+        </div>
+
+        <div class="space-y-3" id="keyfields-container">
+          <!-- Salt -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="flex items-center justify-between text-xs text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+              <span>HKDF Extraction Salt (256-bit / 32 bytes)</span>
+              <button onclick="copyField('field-salt')" class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
+            </div>
+            <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-salt"></div>
+          </div>
+
+          <!-- AES Key -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="flex items-center justify-between text-xs text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+              <span>AES-256 Symmetric Encryption Key (256-bit / 32 bytes)</span>
+              <div class="space-x-2">
+                <button onclick="toggleMask('field-aes')" class="text-slate-600 hover:text-slate-800 font-semibold lowercase">reveal</button>
+                <button onclick="copyField('field-aes')" class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
+              </div>
+            </div>
+            <div class="mono text-xs font-semibold text-slate-800 break-all select-all masked" id="field-aes" data-secret="true"></div>
+          </div>
+
+          <!-- ECDSA Private Key -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="flex items-center justify-between text-xs text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+              <span>ECDSA P-256 Private Signing Key (SECP256R1 scalar)</span>
+              <div class="space-x-2">
+                <button onclick="toggleMask('field-priv')" class="text-slate-600 hover:text-slate-800 font-semibold lowercase">reveal</button>
+                <button onclick="copyField('field-priv')" class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
+              </div>
+            </div>
+            <div class="mono text-xs font-semibold text-slate-800 break-all select-all masked" id="field-priv" data-secret="true"></div>
+          </div>
+
+          <!-- ECDSA Public Key -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="flex items-center justify-between text-xs text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+              <span>ECDSA P-256 Public Verification Key (Uncompressed Point)</span>
+              <button onclick="copyField('field-pub')" class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
+            </div>
+            <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-pub"></div>
+          </div>
+
+          <!-- Signature Nonce -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="flex items-center justify-between text-xs text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+              <span>Deterministic Signature Nonce (128-bit / 16 bytes)</span>
+              <div class="space-x-2">
+                <button onclick="toggleMask('field-nonce')" class="text-slate-600 hover:text-slate-800 font-semibold lowercase">reveal</button>
+                <button onclick="copyField('field-nonce')" class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
+              </div>
+            </div>
+            <div class="mono text-xs font-semibold text-slate-800 break-all select-all masked" id="field-nonce" data-secret="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AES-GCM Verification Card -->
+      <div id="vault-gcm-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 hidden">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">AES-GCM Authenticated Round-Trip Verification</h2>
+          <span id="gcm-badge" class="px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+            &check; GCM Verified
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="block text-[10px] font-bold text-slate-500 uppercase">96-bit GCM Nonce</span>
+            <span class="mono text-xs text-slate-800 break-all" id="field-gcm-nonce"></span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 md:col-span-2">
+            <span class="block text-[10px] font-bold text-slate-500 uppercase">Ciphertext + 128-bit Tag</span>
+            <span class="mono text-xs text-slate-800 break-all" id="field-gcm-cipher"></span>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+          <span class="text-xs text-emerald-900 font-medium">Decrypted Plaintext: <b class="mono" id="field-gcm-plain"></b></span>
+          <span class="text-xs text-emerald-700 font-bold">&check; Integrity & Authenticity Validated</span>
+        </div>
+      </div>
+
+      <!-- File Storage & Export Actions -->
+      <div id="vault-storage-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3 hidden">
+        <h2 class="text-base font-bold text-slate-900">Key Vault Persistence & Export</h2>
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="showSaveVaultModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center space-x-1.5 shadow-xs">
+            <i data-lucide="shield" class="w-4 h-4 text-brand-600"></i>
+            <span>Save Encrypted Vault (.evault)</span>
+          </button>
+          <button onclick="downloadPem()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center space-x-1.5 shadow-xs">
+            <i data-lucide="download" class="w-4 h-4 text-slate-600"></i>
+            <span>Export Public Key (PEM)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Footer -->
+      <div class="flex items-center justify-between">
+        <button onclick="switchTab('analyze')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          &larr; Back to Analyze
+        </button>
+        <button onclick="switchTab('attack')" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow-md shadow-brand-500/20 transition">
+          Proceed to Attack & NIST &rarr;
+        </button>
+      </div>
+
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 4: ATTACK & NIST SP 800-22 BENCHMARK                       -->
+    <!-- ============================================================== -->
+    <div id="tab-attack" class="tab-content hidden space-y-6">
+      
+      <!-- NIST SP 800-22 Benchmark Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">NIST SP 800-22 Statistical Randomness Benchmark</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Evaluates statistical uniformity and independence (pass condition: p-value &ge; 0.01). Compares raw unconditioned hardware IKM directly against the RFC 5869 HKDF output stream.</p>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">NIST SP 800-22 Test Suite</th>
+                <th class="py-3 px-3 text-right">Raw IKM (4,096 B) p-value</th>
+                <th class="py-3 px-4 text-center">Raw Stream Verdict</th>
+                <th class="py-3 px-3 text-right">HKDF Stream (4,096 B) p-value</th>
+                <th class="py-3 px-4 text-center">HKDF Stream Verdict</th>
+              </tr>
+            </thead>
+            <tbody id="nist-table-body" class="divide-y divide-slate-100 font-medium">
+              <tr>
+                <td colspan="5" class="py-8 text-center text-slate-400">Derive keys in tab 3 to run the NIST SP 800-22 benchmark suite.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Exploit Demo Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Cryptanalytic Exploit Demo: Key Recovery via Low-Entropy Seed Space</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Exhaustively searches all 2<sup>20</sup> = 1,048,576 candidate seeds against AES-256-GCM. Demonstrates that an unverified 20-bit seed hashed with SHA-256 is cracked in ~1 second, whereas our gated HKDF key survives exhaustive search intact.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200 gap-3">
+          <button onclick="runExploit()" id="btn-run-exploit" class="py-2.5 px-5 rounded-xl font-bold text-xs bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-500/20 transition flex items-center justify-center space-x-2">
+            <i data-lucide="flame" class="w-4 h-4"></i>
+            <span>Execute 2^20 Brute-Force Exploit</span>
+          </button>
+          <div id="exploit-progress-text" class="text-xs text-slate-600 font-medium">
+            Ready to simulate adversary key exhaustion attack.
+          </div>
+        </div>
+
+        <!-- Exploit Comparison Cards -->
+        <div id="exploit-results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 hidden">
+          
+          <!-- Weak Key Card -->
+          <div class="rounded-2xl border-2 border-red-200 bg-white p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-red-100">
+              <span class="text-sm font-bold text-red-950 flex items-center space-x-2">
+                <i data-lucide="unlock" class="w-4 h-4 text-red-600"></i>
+                <span>Unverified Weak Key (20-bit Seed)</span>
+              </span>
+              <span class="px-2.5 py-0.5 text-[11px] font-extrabold bg-red-100 text-red-800 rounded-full border border-red-300">COMPROMISED</span>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="block text-[10px] uppercase font-bold text-slate-500">Search Space & Elapsed Time</span>
+                <span id="exp-weak-time" class="font-bold text-slate-800"></span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="block text-[10px] uppercase font-bold text-slate-500">Recovered 20-bit Seed Integer</span>
+                <span id="exp-weak-seed" class="mono font-bold text-red-600"></span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="block text-[10px] uppercase font-bold text-slate-500">Recovered AES-256 Key</span>
+                <span id="exp-weak-key" class="mono font-bold text-slate-800 break-all"></span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-red-50 border border-red-200">
+                <span class="block text-[10px] uppercase font-bold text-red-700">Decrypted Secret Plaintext</span>
+                <span id="exp-weak-plain" class="mono font-bold text-red-900"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gated Strong Key Card -->
+          <div class="rounded-2xl border-2 border-emerald-200 bg-white p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-emerald-100">
+              <span class="text-sm font-bold text-emerald-950 flex items-center space-x-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                <span>Gate-Approved & HKDF Key</span>
+              </span>
+              <span class="px-2.5 py-0.5 text-[11px] font-extrabold bg-emerald-100 text-emerald-800 rounded-full border border-emerald-300">SECURE / SURVIVED</span>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="block text-[10px] uppercase font-bold text-slate-500">Search Space & Elapsed Time</span>
+                <span id="exp-strong-time" class="font-bold text-slate-800"></span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="block text-[10px] uppercase font-bold text-slate-500">Candidate Match Status</span>
+                <span class="font-bold text-emerald-700">None &bull; Search space exhausted without candidate match</span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="block text-[10px] uppercase font-bold text-slate-500">Target HKDF AES-256 Key</span>
+                <span id="exp-strong-key" class="mono font-bold text-slate-800 break-all"></span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                <span class="block text-[10px] uppercase font-bold text-emerald-700">Cryptanalytic Security Verdict</span>
+                <span class="font-bold text-emerald-900">&check; 0 keys matched &bull; Confidentiality fully preserved</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Navigation Footer -->
+      <div class="flex items-center justify-between">
+        <button onclick="switchTab('vault')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          &larr; Back to Key Vault
+        </button>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Save Vault Modal -->
+  <div id="modal-save-vault" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Save Encrypted Key Vault</h3>
+      <p class="text-xs text-slate-500">Enter a secure passphrase to protect your key vault on disk with Scrypt KDF + AES-256-GCM.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Passphrase (min 8 chars):</label>
+          <input type="password" id="input-save-pass1" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-brand-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Passphrase:</label>
+          <input type="password" id="input-save-pass2" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-brand-500">
+        </div>
+        <p id="save-vault-error" class="text-xs font-semibold text-red-600 hidden"></p>
+      </div>
+      <div class="flex items-center justify-end space-x-2 pt-2">
+        <button onclick="hideModal('modal-save-vault')" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Cancel</button>
+        <button onclick="executeSaveVault()" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl hover:bg-brand-700">Save Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open Vault Modal -->
+  <div id="modal-open-vault" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Open Existing Key Vault</h3>
+      <p class="text-xs text-slate-500">Select a local <code class="mono">.evault</code> file and enter the passphrase used to encrypt it.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Vault File:</label>
+          <input type="file" id="input-open-file" accept=".evault" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Passphrase:</label>
+          <input type="password" id="input-open-pass" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-brand-500">
+        </div>
+        <p id="open-vault-error" class="text-xs font-semibold text-red-600 hidden"></p>
+      </div>
+      <div class="flex items-center justify-end space-x-2 pt-2">
+        <button onclick="hideModal('modal-open-vault')" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Cancel</button>
+        <button onclick="executeOpenVault()" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl hover:bg-brand-700">Decrypt Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vault View Dialog Modal -->
+  <div id="modal-view-vault" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 class="text-base font-bold text-slate-900">Decrypted Key Vault Contents</h3>
+        <button onclick="hideModal('modal-view-vault')" class="text-slate-400 hover:text-slate-600">&times;</button>
+      </div>
+      <div id="view-vault-content" class="space-y-3 text-xs"></div>
+      <div class="flex justify-end pt-2">
+        <button onclick="hideModal('modal-view-vault')" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl hover:bg-brand-700">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Client Logic -->
+  <script>
+    let appState = {
+      analysisData: null,
+      chartInstances: {},
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      fetchDevices();
+      checkStatus();
+    });
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-brand-600', 'text-white', 'shadow-xs');
+        btn.classList.add('text-slate-600');
+      });
+
+      const activeContent = document.getElementById(`tab-${tabId}`);
+      if (activeContent) activeContent.classList.remove('hidden');
+
+      const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-600');
+        activeBtn.classList.add('bg-brand-600', 'text-white', 'shadow-xs');
+      }
+
+      if (tabId === 'analyze') {
+        loadAnalysisData();
+      } else if (tabId === 'vault') {
+        loadVaultData();
+      }
+      lucide.createIcons();
+    }
+
+    async function checkStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        if (data.harvested_count > 0) {
+          const b = document.getElementById('badge-harvest');
+          b.textContent = data.harvested_count;
+          b.classList.remove('hidden');
+          document.getElementById('btn-proceed-analyze').disabled = false;
+          document.getElementById('btn-proceed-analyze').classList.remove('cursor-not-allowed', 'text-slate-400');
+          document.getElementById('btn-proceed-analyze').classList.add('text-slate-700', 'hover:bg-slate-50');
+        }
+        if (data.has_vault) {
+          document.getElementById('badge-vault').classList.remove('hidden');
+        }
+        if (data.has_exploit) {
+          document.getElementById('badge-attack').classList.remove('hidden');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function fetchDevices() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const select = document.getElementById('mic-device-select');
+        select.innerHTML = '<option value="">Default System Audio Input</option>';
+        data.devices.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.id;
+          opt.textContent = `${d.name} [#${d.id}]`;
+          select.appendChild(opt);
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function refreshDevices() {
+      await fetchDevices();
+    }
+
+    async function testCamera() {
+      const idx = parseInt(document.getElementById('camera-index').value) || 0;
+      const statusText = document.getElementById('camera-status-text');
+      const btn = document.getElementById('btn-test-camera');
+      btn.disabled = true;
+      statusText.textContent = "Probing sensor...";
+
+      try {
+        const res = await fetch('/api/test-camera', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ index: idx })
+        });
+        const data = await res.json();
+        if (data.success) {
+          statusText.textContent = `Connected (${data.width}x${data.height})`;
+          const img = document.getElementById('camera-preview-img');
+          img.src = "data:image/jpeg;base64," + data.preview_b64;
+          document.getElementById('camera-preview-container').classList.remove('hidden');
+        } else {
+          statusText.textContent = data.error || "Sensor error";
+        }
+      } catch (e) {
+        statusText.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function captureEntropy() {
+      const btn = document.getElementById('btn-capture');
+      const pbar = document.getElementById('harvest-progress-bar');
+      const statusBanner = document.getElementById('harvest-status-banner');
+      const statusText = document.getElementById('harvest-status-text');
+
+      btn.disabled = true;
+      pbar.classList.remove('hidden');
+      statusText.textContent = "Harvesting physical hardware randomness from sensors...";
+
+      const payload = {
+        use_camera: document.getElementById('src-camera').checked,
+        camera_index: parseInt(document.getElementById('camera-index').value) || 0,
+        sim_camera: document.getElementById('sim-camera').checked,
+        use_mic: document.getElementById('src-mic').checked,
+        mic_device: document.getElementById('mic-device-select').value ? parseInt(document.getElementById('mic-device-select').value) : null,
+        sim_mic: document.getElementById('sim-mic').checked,
+        use_timing: document.getElementById('src-timing').checked,
+      };
+
+      try {
+        const res = await fetch('/api/capture', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          renderHarvestStreams(data.sources);
+          statusText.textContent = `Successfully harvested ${data.sources.length} entropy sources (${data.passing_count} passed gate).`;
+          document.getElementById('badge-harvest').textContent = data.sources.length;
+          document.getElementById('badge-harvest').classList.remove('hidden');
+          document.getElementById('btn-proceed-analyze').disabled = false;
+          document.getElementById('btn-proceed-analyze').classList.remove('cursor-not-allowed', 'text-slate-400');
+          document.getElementById('btn-proceed-analyze').classList.add('text-slate-700', 'hover:bg-slate-50');
+        } else {
+          statusText.textContent = data.detail || "Capture failed.";
+        }
+      } catch (e) {
+        statusText.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        pbar.classList.add('hidden');
+      }
+    }
+
+    function renderHarvestStreams(sources) {
+      document.getElementById('harvest-empty-state').classList.add('hidden');
+      const list = document.getElementById('harvest-streams-list');
+      list.innerHTML = '';
+
+      sources.forEach(src => {
+        const isPass = src.verdict === 'PASS';
+        const card = document.createElement('div');
+        card.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3";
+        
+        let headerHtml = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+              <span class="text-base font-bold text-slate-800">${src.name}</span>
+              ${src.is_simulated ? '<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-full border border-amber-200">SIMULATED</span>' : ''}
+            </div>
+            <div class="flex items-center space-x-2">
+              <span class="text-xs text-slate-500 font-mono">${src.byte_count.toLocaleString()} bytes</span>
+              <span class="px-2.5 py-0.5 text-xs font-bold rounded-full ${isPass ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-red-100 text-red-800 border border-red-200'}">
+                ${isPass ? '&check; PASS' : '&times; BLOCKED'}
+              </span>
+            </div>
+          </div>
+        `;
+
+        let previewHtml = '';
+        if (src.preview_b64) {
+          previewHtml = `
+            <div class="mb-3">
+              <img src="data:image/jpeg;base64,${src.preview_b64}" class="w-40 rounded-lg border border-slate-200 shadow-xs" alt="Webcam frame">
+            </div>
+          `;
+        }
+
+        let fieldsHtml = `
+          <div class="space-y-2">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                <span>First 24 Packed Bytes (Hex)</span>
+                <button onclick="copyRaw('${src.hex_preview}')" class="text-brand-600 hover:text-brand-700 lowercase font-semibold">copy</button>
+              </div>
+              <div class="mono text-xs text-slate-800 break-all select-all font-semibold">${src.hex_preview}</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                <span>First 64 Unpacked Bits</span>
+                <button onclick="copyRaw('${src.bit_preview}')" class="text-brand-600 hover:text-brand-700 lowercase font-semibold">copy</button>
+              </div>
+              <div class="mono text-xs text-slate-800 break-all select-all font-semibold">${src.bit_preview}</div>
+            </div>
+          </div>
+        `;
+
+        card.innerHTML = headerHtml + previewHtml + fieldsHtml;
+        list.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    // --- TAB 2: ANALYZE ---
+    function updateThresholdLabel(type) {
+      if (type === 'min-entropy') {
+        const val = parseFloat(document.getElementById('slider-min-entropy').value).toFixed(2);
+        document.getElementById('label-min-entropy').textContent = `${val} bits/B`;
+      } else {
+        const val = parseFloat(document.getElementById('slider-dispersion').value).toFixed(1);
+        document.getElementById('label-dispersion').textContent = `${val}`;
+      }
+    }
+
+    async function applyThresholds() {
+      const minEnt = parseFloat(document.getElementById('slider-min-entropy').value);
+      const disp = parseFloat(document.getElementById('slider-dispersion').value);
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ min_entropy: minEnt, dispersion: disp })
+        });
+        const data = await res.json();
+        renderAnalysis(data);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function resetThresholds() {
+      document.getElementById('slider-min-entropy').value = 5.5;
+      document.getElementById('slider-dispersion').value = 50.0;
+      updateThresholdLabel('min-entropy');
+      updateThresholdLabel('dispersion');
+      applyThresholds();
+    }
+
+    async function loadAnalysisData() {
+      try {
+        const res = await fetch('/api/analysis-data');
+        const data = await res.json();
+        renderAnalysis(data);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderAnalysis(data) {
+      if (!data.has_data) return;
+      appState.analysisData = data;
+
+      const badgeAnalyze = document.getElementById('badge-analyze');
+      badgeAnalyze.textContent = `${data.passing.length}/${data.analyses.length}`;
+      badgeAnalyze.classList.remove('hidden');
+
+      const pill = document.getElementById('gate-summary-pill');
+      if (data.passing.length > 0) {
+        pill.className = "px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200";
+        pill.innerHTML = `&check; ${data.passing.length} Approved for HKDF`;
+      } else {
+        pill.className = "px-3 py-1 text-xs font-bold rounded-full bg-red-100 text-red-800 border border-red-200";
+        pill.innerHTML = `&times; All Sources Blocked`;
+      }
+
+      const tbody = document.getElementById('analyze-table-body');
+      tbody.innerHTML = '';
+
+      const select = document.getElementById('chart-source-select');
+      select.innerHTML = '';
+
+      data.analyses.forEach((a, i) => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 cursor-pointer transition";
+        tr.onclick = () => selectSourceForCharts(a.source);
+
+        const isPass = a.passed;
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-bold text-slate-800 flex items-center space-x-1.5">
+            <span>${a.source}</span>
+          </td>
+          <td class="py-3 px-3 text-right font-mono">${(a.shannon_entropy + 0.0).toFixed(4)}</td>
+          <td class="py-3 px-3 text-right font-mono">${(a.min_entropy + 0.0).toFixed(4)}</td>
+          <td class="py-3 px-3 text-right font-mono">${a.bit_balance === Infinity ? 'inf' : a.bit_balance.toFixed(4)}</td>
+          <td class="py-3 px-3 text-right font-mono">${a.mean_feature_avg.toFixed(2)}</td>
+          <td class="py-3 px-3 text-right font-mono">${a.var_feature_avg.toFixed(2)}</td>
+          <td class="py-3 px-3 text-right font-mono">${a.autocorr_feature_avg.toFixed(4)}</td>
+          <td class="py-3 px-3 text-right font-mono font-bold">${a.dispersion_score.toFixed(2)}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${isPass ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+              ${isPass ? '&check; PASS' : '&times; BLOCKED'}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        const opt = document.createElement('option');
+        opt.value = a.source;
+        opt.textContent = a.source;
+        select.appendChild(opt);
+      });
+
+      if (data.analyses.length > 0) {
+        selectSourceForCharts(data.analyses[0].source);
+      }
+    }
+
+    function selectSourceForCharts(sourceName) {
+      document.getElementById('chart-source-select').value = sourceName;
+      renderChartsForSelected();
+    }
+
+    function renderChartsForSelected() {
+      const sourceName = document.getElementById('chart-source-select').value;
+      if (!sourceName || !appState.analysisData || !appState.analysisData.charts) return;
+      const chartInfo = appState.analysisData.charts[sourceName];
+      if (!chartInfo) return;
+
+      // 1. Histogram Chart
+      const ctxH = document.getElementById('canvas-histogram').getContext('2d');
+      if (appState.chartInstances.hist) appState.chartInstances.hist.destroy();
+      appState.chartInstances.hist = new Chart(ctxH, {
+        type: 'bar',
+        data: {
+          labels: chartInfo.hist_labels,
+          datasets: [
+            {
+              label: 'Byte Frequency',
+              data: chartInfo.hist_counts,
+              backgroundColor: '#2563EB',
+              borderRadius: 3,
+            },
+            {
+              type: 'line',
+              label: 'Ideal Flat Distribution',
+              data: Array(chartInfo.hist_labels.length).fill(chartInfo.expected_uniform),
+              borderColor: '#F59E0B',
+              borderWidth: 2,
+              borderDash: [5, 5],
+              pointRadius: 0,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 8 } },
+            y: { grid: { color: '#E2E8F0' }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      // 2. Scatter Chart
+      const ctxS = document.getElementById('canvas-scatter').getContext('2d');
+      if (appState.chartInstances.scatter) appState.chartInstances.scatter.destroy();
+
+      const c0 = chartInfo.clusters.points.filter(p => p.cluster === 0);
+      const c1 = chartInfo.clusters.points.filter(p => p.cluster === 1);
+      const centres = chartInfo.clusters.centres;
+
+      appState.chartInstances.scatter = new Chart(ctxS, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Cluster 1',
+              data: c0,
+              backgroundColor: '#2563EB',
+              pointRadius: 4,
+            },
+            {
+              label: 'Cluster 2',
+              data: c1,
+              backgroundColor: '#F59E0B',
+              pointRadius: 4,
+            },
+            {
+              label: 'Centroids',
+              data: centres,
+              backgroundColor: '#0F172A',
+              borderColor: '#FFFFFF',
+              borderWidth: 2,
+              pointStyle: 'crossRot',
+              pointRadius: 10,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { title: { display: true, text: 'Window Mean', font: { size: 10 } }, grid: { color: '#E2E8F0' } },
+            y: { title: { display: true, text: 'Window Variance', font: { size: 10 } }, grid: { color: '#E2E8F0' } }
+          }
+        }
+      });
+    }
+
+    // --- TAB 3: KEY VAULT ---
+    async function deriveKeys() {
+      const btn = document.getElementById('btn-derive');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/derive', { method: 'POST' });
+        const data = await res.json();
+        if (res.ok) {
+          renderVault(data);
+          document.getElementById('badge-vault').classList.remove('hidden');
+        } else {
+          alert(data.detail || "Derivation failed.");
+        }
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadVaultData() {
+      try {
+        const res = await fetch('/api/vault-data');
+        const data = await res.json();
+        if (data.has_vault) {
+          renderVault(data);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderVault(data) {
+      document.getElementById('vault-derivation-meta').textContent = `Derived from: ${data.passing_sources.join(', ')} | IKM: ${data.ikm_size_bytes.toLocaleString()} bytes`;
+      
+      document.getElementById('field-salt').textContent = data.salt_hex;
+      document.getElementById('field-aes').textContent = data.aes_key_hex;
+      document.getElementById('field-priv').textContent = data.ecdsa_private_key_hex;
+      document.getElementById('field-pub').textContent = data.ecdsa_public_key_hex;
+      document.getElementById('field-nonce').textContent = data.signature_nonce_128_hex;
+
+      document.getElementById('field-gcm-nonce').textContent = data.gcm_nonce_96_hex;
+      document.getElementById('field-gcm-cipher').textContent = data.gcm_ciphertext_hex;
+      document.getElementById('field-gcm-plain').textContent = data.gcm_decrypted_text;
+
+      document.getElementById('vault-keys-card').classList.remove('hidden');
+      document.getElementById('vault-gcm-card').classList.remove('hidden');
+      document.getElementById('vault-storage-card').classList.remove('hidden');
+
+      renderNist(data.nist_rows);
+      maskSecretFields();
+    }
+
+    function renderNist(rows) {
+      if (!rows || rows.length === 0) return;
+      const tbody = document.getElementById('nist-table-body');
+      tbody.innerHTML = '';
+      rows.forEach(r => {
+        const tr = document.createElement('tr');
+        const rawPass = r.raw_status === 'PASS';
+        const hkdfPass = r.hkdf_status === 'PASS';
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-bold text-slate-800">${r.test}</td>
+          <td class="py-3 px-3 text-right font-mono">${r.raw_p_value.toFixed(6)}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${rawPass ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+              ${rawPass ? '&check; PASS' : '&times; FAIL'}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-right font-mono">${r.hkdf_p_value.toFixed(6)}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${hkdfPass ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+              ${hkdfPass ? '&check; PASS' : '&times; FAIL'}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function maskSecretFields() {
+      ['field-aes', 'field-priv', 'field-nonce'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.dataset.raw) {
+          el.dataset.raw = el.textContent;
+          el.textContent = '•'.repeat(32);
+        }
+      });
+    }
+
+    function toggleMask(id) {
+      const el = document.getElementById(id);
+      if (el.dataset.raw) {
+        if (el.dataset.revealed === "true") {
+          el.textContent = '•'.repeat(32);
+          el.dataset.revealed = "false";
+        } else {
+          el.textContent = el.dataset.raw;
+          el.dataset.revealed = "true";
+        }
+      }
+    }
+
+    // --- TAB 4: EXPLOIT DEMO ---
+    async function runExploit() {
+      const btn = document.getElementById('btn-run-exploit');
+      const text = document.getElementById('exploit-progress-text');
+      btn.disabled = true;
+      text.textContent = "Executing 2^20 exhaustive candidate search on key space...";
+
+      try {
+        const res = await fetch('/api/exploit', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          const exp = data.result;
+          document.getElementById('exp-weak-time').textContent = `${exp.weak_attempts.toLocaleString()} / ${exp.search_space.toLocaleString()} seeds in ${exp.weak_elapsed_sec.toFixed(4)} s`;
+          document.getElementById('exp-weak-seed').textContent = `${exp.weak_recovered_seed} (Original: ${exp.weak_seed})`;
+          document.getElementById('exp-weak-key').textContent = exp.weak_recovered_key_hex;
+          document.getElementById('exp-weak-plain').textContent = `"${exp.weak_recovered_plaintext}"`;
+
+          document.getElementById('exp-strong-time').textContent = `${exp.strong_attempts.toLocaleString()} / ${exp.search_space.toLocaleString()} seeds in ${exp.strong_elapsed_sec.toFixed(4)} s`;
+          document.getElementById('exp-strong-key').textContent = exp.strong_key_hex;
+
+          document.getElementById('exploit-results-grid').classList.remove('hidden');
+          text.textContent = "Exploit completed: Weak unverified key cracked in seconds; HKDF key survived search.";
+          document.getElementById('badge-attack').classList.remove('hidden');
+        }
+      } catch (e) {
+        text.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // --- Vault Modals & Actions ---
+    function showSaveVaultModal() {
+      document.getElementById('modal-save-vault').classList.remove('hidden');
+    }
+    function showOpenVaultModal() {
+      document.getElementById('modal-open-vault').classList.remove('hidden');
+    }
+    function hideModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    async function executeSaveVault() {
+      const p1 = document.getElementById('input-save-pass1').value;
+      const p2 = document.getElementById('input-save-pass2').value;
+      const err = document.getElementById('save-vault-error');
+
+      if (p1.length < 8) {
+        err.textContent = "Passphrase must be at least 8 characters.";
+        err.classList.remove('hidden');
+        return;
+      }
+      if (p1 !== p2) {
+        err.textContent = "Passphrases do not match.";
+        err.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/save-vault', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ passphrase: p1 })
+        });
+        const data = await res.json();
+        if (data.success) {
+          hideModal('modal-save-vault');
+          downloadBase64(data.file_b64, data.filename);
+        } else {
+          err.textContent = data.detail || "Save error";
+          err.classList.remove('hidden');
+        }
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.remove('hidden');
+      }
+    }
+
+    async function executeOpenVault() {
+      const fileInput = document.getElementById('input-open-file');
+      const pass = document.getElementById('input-open-pass').value;
+      const err = document.getElementById('open-vault-error');
+
+      if (!fileInput.files.length) {
+        err.textContent = "Please select a .evault file.";
+        err.classList.remove('hidden');
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const b64 = reader.result.split(',')[1];
+        try {
+          const res = await fetch('/api/open-vault', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ passphrase: pass, vault_b64: b64 })
+          });
+          const result = await res.json();
+          if (result.success) {
+            hideModal('modal-open-vault');
+            displayOpenedVault(result.data);
+          } else {
+            err.textContent = result.error || "Incorrect passphrase or corrupted vault file.";
+            err.classList.remove('hidden');
+          }
+        } catch (e) {
+          err.textContent = e.message;
+          err.classList.remove('hidden');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function displayOpenedVault(data) {
+      const c = document.getElementById('view-vault-content');
+      c.innerHTML = `
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+          <span class="block font-bold text-slate-500 uppercase text-[10px]">Created (UTC)</span>
+          <span class="font-medium text-slate-800">${data.created_utc || 'Unknown'}</span>
+          <span class="block font-bold text-slate-500 uppercase text-[10px] pt-1">Entropy Sources</span>
+          <span class="font-medium text-slate-800">${(data.entropy_sources || []).join(', ')}</span>
+        </div>
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+          <span class="block font-bold text-slate-500 uppercase text-[10px]">HKDF Salt</span>
+          <span class="mono break-all font-semibold select-all">${data.hkdf_salt_hex}</span>
+        </div>
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+          <span class="block font-bold text-slate-500 uppercase text-[10px]">AES-256 Key</span>
+          <span class="mono break-all font-semibold select-all">${data.aes_key_hex}</span>
+        </div>
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+          <span class="block font-bold text-slate-500 uppercase text-[10px]">ECDSA Private Key</span>
+          <span class="mono break-all font-semibold select-all">${data.ecdsa_private_key_hex}</span>
+        </div>
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+          <span class="block font-bold text-slate-500 uppercase text-[10px]">ECDSA Public Key</span>
+          <span class="mono break-all font-semibold select-all">${data.ecdsa_public_key_hex}</span>
+        </div>
+      `;
+      document.getElementById('modal-view-vault').classList.remove('hidden');
+    }
+
+    // --- Helpers ---
+    function copyRaw(text) {
+      navigator.clipboard.writeText(text);
+      alert("Copied to clipboard!");
+    }
+    function copyField(id) {
+      const el = document.getElementById(id);
+      const val = el.dataset.raw || el.textContent;
+      navigator.clipboard.writeText(val);
+      alert("Key copied to clipboard!");
+    }
+    function downloadReport() {
+      window.location.href = '/api/export-report';
+    }
+    function downloadPem() {
+      window.location.href = '/api/export-pem';
+    }
+    function downloadBase64(b64, filename) {
+      const a = document.createElement('a');
+      a.href = "data:application/octet-stream;base64," + b64;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  </script>
+</body>
+</html>

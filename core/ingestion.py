@@ -195,19 +195,37 @@ def capture_timing_jitter(num_bytes: int = DEFAULT_NUM_BYTES) -> bytes:
     """
     Records consecutive time.perf_counter_ns() readings, takes the least significant bit
     of each consecutive time difference, and packs the bits into bytes.
+    Calibrates timer quantum (e.g., 100 ns on Windows QPC) so LSB extraction works across OS platforms.
     """
+    import math
+
     required_bits = num_bytes * 8
     bits = np.empty(required_bits, dtype=np.uint8)
 
+    # Calibrate timer resolution quantum on this platform (e.g. 100 ns step on Windows QPC)
+    calibration = []
+    prev = time.perf_counter_ns()
+    for _ in range(50):
+        curr = time.perf_counter_ns()
+        d = curr - prev
+        if d > 0:
+            calibration.append(d)
+        prev = curr
+    step = math.gcd(*calibration) if calibration else 1
+    if step <= 0:
+        step = 1
+
     prev = time.perf_counter_ns()
     for i in range(required_bits):
-        # Small variable loop work to expose OS scheduling and clock jitter
-        acc = 0
-        for j in range((i & 7) + 1):
-            acc ^= j
-        curr = time.perf_counter_ns()
-        bits[i] = (curr - prev) & 1
-        prev = curr
+        bit_val = 0
+        for k in range(16):
+            acc = 0
+            for j in range((k & 7) + 1):
+                acc ^= j
+            curr = time.perf_counter_ns()
+            bit_val ^= ((curr - prev) // step) & 1
+            prev = curr
+        bits[i] = bit_val
 
     return pack_lsb_bits(bits, num_bytes)
 

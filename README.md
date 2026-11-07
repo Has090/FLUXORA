@@ -23,23 +23,30 @@ microphone so the gate can be shown without touching the hardware.
 
 ## Run it
 
-You need Python 3.10 or newer (the test suite and the packaged build were run on Python 3.13).
+You need Python 3.10 or newer (the test suite and the packaged build run on Python 3.11-3.13).
 
-**Windows:** double-click `run_windows.bat` (first start creates a virtual environment and installs everything).
+**Windows:** double-click `run_windows.bat` (first start creates `.venv` and installs everything automatically).
 
 **Linux / macOS:** `./run.sh`
 
-**Manually:**
-```
+**Command Line:**
+```bash
 python -m venv .venv
-.venv\Scripts\activate          (Linux/macOS: source .venv/bin/activate)
+.venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
+
+# Launch modern desktop interface:
 python main.py
+
+# Or launch directly in your default web browser:
+python main.py --browser
+
+# Or launch legacy Qt5 interface:
+python main.py --qt
+
+# Headless pipeline self-test:
+python main.py --selftest
 ```
-
-Linux only: the microphone needs PortAudio → `sudo apt install libportaudio2`.
-
-Quick installation check without opening a window: `python main.py --selftest`
 
 ## Suggested demo for the presentation
 

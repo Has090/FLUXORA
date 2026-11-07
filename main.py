@@ -1,20 +1,16 @@
 """
-Entropy Quality Assessment & Key Generation Tool - desktop application.
+Entropy Quality Assessment & Key Generation Tool - FLUXORA.
 CS3002 Information Security (BCS-7K), FAST-NU Lahore
 
-Run with:   python main.py
-Check the installation without opening a window:   python main.py --selftest
+Default run:
+    python main.py             (Modern high-fidelity native Desktop Webview UI)
+    python main.py --browser   (Opens in default web browser)
+    python main.py --qt        (Legacy Qt5 UI fallback)
+    python main.py --selftest  (Headless verification of cryptographic pipeline)
 """
 
 import os
 import sys
-
-# Make matplotlib use PyQt5 even if other Qt bindings are installed.
-os.environ.setdefault("QT_API", "pyqt5")
-
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QColor, QIcon, QPalette
-from PyQt5.QtWidgets import QApplication
 
 
 def resource_path(relative: str) -> str:
@@ -56,16 +52,85 @@ def selftest() -> int:
     return 0 if ok and vault["gcm_verified"] else 1
 
 
-def main() -> int:
-    if "--selftest" in sys.argv:
-        return selftest()
+def launch_web(port: int = 8765, use_browser: bool = False) -> int:
+    """Launches the modern web UI inside a native desktop window (or browser fallback)."""
+    import socket
+    import threading
+    import time
+    import webbrowser
+    import uvicorn
+    from web.server import app
+
+    # Detect if port is in use; if so, pick an open port
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(("127.0.0.1", port))
+        s.close()
+    except OSError:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+
+    server_config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
+    server = uvicorn.Server(server_config)
+
+    server_thread = threading.Thread(target=server.run, daemon=True)
+    server_thread.start()
+
+    url = f"http://127.0.0.1:{port}"
+    print(f"FLUXORA Engine active at: {url}")
+
+    if use_browser:
+        webbrowser.open(url)
+        print("Opened in default browser. Keep this window open while using FLUXORA.")
+        try:
+            while server_thread.is_alive():
+                time.sleep(1)
+        except KeyboardInterrupt:
+            return 0
+        return 0
+
+    try:
+        import webview
+        window = webview.create_window(
+            title="FLUXORA — Entropy Quality Assessment & Key Generation Tool",
+            url=url,
+            width=1280,
+            height=860,
+            min_size=(960, 640),
+            text_select=True,
+        )
+        webview.start(private_mode=False)
+        return 0
+    except Exception as exc:
+        print(f"Native desktop window unavailable ({exc}); launching system browser...")
+        webbrowser.open(url)
+        print("Opened in default browser. Keep this window open while using FLUXORA.")
+        try:
+            while server_thread.is_alive():
+                time.sleep(1)
+        except KeyboardInterrupt:
+            return 0
+        return 0
+
+
+def launch_qt() -> int:
+    """Legacy PyQt5 interface."""
+    os.environ.setdefault("QT_API", "pyqt5")
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtGui import QColor, QFont, QIcon, QPalette
+    from PyQt5.QtWidgets import QApplication
+
     QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
     QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
     app = QApplication(sys.argv)
-    app.setApplicationName("Entropy Quality & Key Vault")
+    app.setApplicationName("FLUXORA (Legacy Qt5)")
 
-    # Fusion looks identical on Windows / Linux / macOS; the light palette keeps dark-mode
-    # system themes from turning the combo boxes and spin boxes dark.
+    app_font = QFont("Segoe UI", 9)
+    app_font.setStyleHint(QFont.SansSerif)
+    app.setFont(app_font)
+
     app.setStyle("Fusion")
     palette = QPalette()
     palette.setColor(QPalette.Window, QColor("#F8FAFC"))
@@ -90,6 +155,18 @@ def main() -> int:
     window = MainWindow()
     window.show()
     return app.exec_()
+
+
+def main() -> int:
+    if "--help" in sys.argv or "-h" in sys.argv:
+        print(__doc__)
+        return 0
+    if "--selftest" in sys.argv:
+        return selftest()
+    if "--qt" in sys.argv:
+        return launch_qt()
+    use_browser = "--browser" in sys.argv
+    return launch_web(use_browser=use_browser)
 
 
 if __name__ == "__main__":

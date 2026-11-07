@@ -1,13 +1,14 @@
-"""Main application window: header, four module tabs, menu bar and status bar."""
+"""Main application window: executive header, segmented module navigation, menu bar and status bar."""
 
 from typing import List
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QKeySequence
+from PyQt5.QtGui import QFont, QKeySequence
 from PyQt5.QtWidgets import (
     QAction,
     QApplication,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -19,6 +20,7 @@ from PyQt5.QtWidgets import (
 
 from core import analyzer, ingestion, report
 
+from . import theme
 from .state import AppState
 from .tab_analyze import AnalyzeTab
 from .tab_attack import AttackTab
@@ -26,62 +28,103 @@ from .tab_harvest import HarvestTab
 from .tab_vault import VaultTab
 from .widgets import Card
 
-APP_TITLE = "Entropy Quality & Key Vault"
-MEMBERS = "Shawaiz Ali (L23-0510)  •  Aimen Abdul (L23-0670)  •  Hassan Raza (L23-3049)"
+APP_TITLE = "FLUXORA — Entropy Quality & Key Vault"
+MEMBERS = "Shawaiz Ali (L23-0510)   •   Aimen Abdul (L23-0670)   •   Hassan Raza (L23-3049)"
 
 
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(APP_TITLE)
-        self.setMinimumSize(980, 600)
+        self.setMinimumSize(1020, 680)
+
         screen = QApplication.primaryScreen()
-        if screen is not None:  # never open bigger than a small laptop screen
+        if screen is not None:
             avail = screen.availableGeometry()
-            self.resize(min(1240, int(avail.width() * 0.94)), min(840, int(avail.height() * 0.92)))
+            self.resize(min(1280, int(avail.width() * 0.92)), min(860, int(avail.height() * 0.90)))
         else:
-            self.resize(1240, 820)
+            self.resize(1240, 840)
 
         self.state = AppState()
+        self.setStyleSheet(theme.STYLESHEET)
 
         central = QWidget()
         central.setObjectName("page")
         self.setCentralWidget(central)
         layout = QVBoxLayout(central)
-        layout.setContentsMargins(20, 16, 20, 10)
-        layout.setSpacing(12)
+        layout.setContentsMargins(22, 16, 22, 12)
+        layout.setSpacing(14)
 
-        # ---- header ----
+        # ---- Header Bar ----
         header = Card()
-        header.body.setContentsMargins(18, 10, 18, 10)
-        header.body.setSpacing(0)
-        header_row = QHBoxLayout()
-        titles = QVBoxLayout()
-        titles.setSpacing(2)
+        header.body.setContentsMargins(20, 14, 20, 14)
+        header.body.setSpacing(6)
+
+        top_row = QHBoxLayout()
+        top_row.setSpacing(12)
+
+        # Brand & Title
+        title_box = QVBoxLayout()
+        title_box.setSpacing(2)
+
+        title_row = QHBoxLayout()
+        title_row.setSpacing(8)
+        logo = QLabel("🛡️")
+        logo.setFont(QFont(theme.UI_FONT, 14))
+        title_row.addWidget(logo)
+
+        brand = QLabel("FLUXORA")
+        brand.setObjectName("h1")
+        brand.setStyleSheet(f"color: {theme.PRIMARY}; font-weight: 800; font-size: 15pt;")
+        title_row.addWidget(brand)
+
+        sep = QLabel("—")
+        sep.setStyleSheet(f"color: {theme.SUBTLE}; font-size: 13pt;")
+        title_row.addWidget(sep)
+
         title = QLabel("Entropy Quality Assessment & Key Generation Tool")
-        title.setObjectName("h1")
-        titles.addWidget(title)
-        members = QLabel(MEMBERS)
-        members.setObjectName("muted")
-        titles.addWidget(members)
-        header_row.addLayout(titles, 1)
-        chip = QLabel("CS3002 INFORMATION SECURITY  •  FAST-NU LAHORE")
-        chip.setObjectName("chip")
-        header_row.addWidget(chip, 0, Qt.AlignTop)
-        header.body.addLayout(header_row)
+        title.setObjectName("h2")
+        title_row.addWidget(title)
+        title_row.addStretch(1)
+
+        title_box.addLayout(title_row)
+
+        members = QLabel(f"Project Team:  {MEMBERS}")
+        members.setObjectName("caption")
+        title_box.addWidget(members)
+        top_row.addLayout(title_box, 1)
+
+        # Metadata badges on the right
+        badge_box = QHBoxLayout()
+        badge_box.setSpacing(8)
+
+        chip_course = QLabel("CS3002 INFOSEC")
+        chip_course.setObjectName("chip")
+        badge_box.addWidget(chip_course)
+
+        chip_uni = QLabel("FAST-NU LAHORE")
+        chip_uni.setObjectName("chip")
+        badge_box.addWidget(chip_uni)
+
+        top_row.addLayout(badge_box)
+        header.body.addLayout(top_row)
         layout.addWidget(header)
 
-        # ---- tabs ----
+        # ---- Segmented Tab Navigation ----
         self.tabs = QTabWidget()
-        self.tabs.setDocumentMode(True)
+        self.tabs.setDocumentMode(False)
+
         self.harvest_tab = HarvestTab(self.state)
         self.analyze_tab = AnalyzeTab(self.state)
         self.vault_tab = VaultTab(self.state)
         self.attack_tab = AttackTab(self.state)
+
         for page in (self.harvest_tab, self.analyze_tab, self.vault_tab, self.attack_tab):
             self.tabs.addTab(page, "")
+
         layout.addWidget(self.tabs, 1)
 
+        # Step navigation signals
         self.harvest_tab.go_next.connect(lambda: self.tabs.setCurrentIndex(1))
         self.analyze_tab.go_back.connect(lambda: self.tabs.setCurrentIndex(0))
         self.analyze_tab.go_next.connect(lambda: self.tabs.setCurrentIndex(2))
@@ -105,7 +148,7 @@ class MainWindow(QMainWindow):
             "1. Harvest" + (f"  ({len(s.harvested)})" if s.harvested else ""),
             "2. Analyze" + (f"  ({len(s.passing)}/{len(s.analyses)} pass)" if s.analyses else ""),
             "3. Key Vault" + ("  ✓" if s.vault is not None else ""),
-            "4. Attack && Tests" + ("  ✓" if s.exploit is not None else ""),
+            "4. Attack && NIST" + ("  ✓" if s.exploit is not None else ""),
         ]
         for index, text in enumerate(titles):
             self.tabs.setTabText(index, text)
@@ -117,10 +160,12 @@ class MainWindow(QMainWindow):
         act_report.setShortcut(QKeySequence("Ctrl+E"))
         act_report.triggered.connect(self._export_report)
         file_menu.addAction(act_report)
+
         act_open = QAction("&Open vault file…", self)
         act_open.setShortcut(QKeySequence.Open)
         act_open.triggered.connect(self.vault_tab.open_vault_file)
         file_menu.addAction(act_open)
+
         file_menu.addSeparator()
         act_quit = QAction("E&xit", self)
         act_quit.setShortcut(QKeySequence.Quit)
@@ -128,33 +173,33 @@ class MainWindow(QMainWindow):
         file_menu.addAction(act_quit)
 
         tools_menu = self.menuBar().addMenu("&Tools")
-        act_devices = QAction("&Check devices", self)
+        act_devices = QAction("&Check hardware devices", self)
         act_devices.triggered.connect(self._show_devices)
         tools_menu.addAction(act_devices)
 
         help_menu = self.menuBar().addMenu("&Help")
-        act_about = QAction("&About", self)
+        act_about = QAction("&About FLUXORA", self)
         act_about.triggered.connect(self._about)
         help_menu.addAction(act_about)
 
     def _device_summary(self) -> str:
-        cam = "OpenCV ready" if ingestion.camera_available() else "OpenCV missing"
+        cam = "OpenCV Available" if ingestion.camera_available() else "OpenCV Missing"
         mic_count = len(ingestion.list_input_devices())
-        mic = f"{mic_count} microphone(s)" if ingestion.microphone_available() else "audio driver missing"
-        return f"Ready  |  Webcam: {cam}  |  Audio: {mic}"
+        mic = f"{mic_count} Audio Device(s)" if ingestion.microphone_available() else "Audio Driver Missing"
+        return f"● System Ready   |   📷 Camera: {cam}   |   🎙️ Microphone: {mic}"
 
     def _show_devices(self) -> None:
         lines = [
-            f"OpenCV (webcam): {'installed' if ingestion.camera_available() else 'NOT installed'}",
-            f"PortAudio / sounddevice (microphone): "
-            f"{'available' if ingestion.microphone_available() else 'NOT available'}",
+            f"OpenCV (Webcam): {'Installed & Ready' if ingestion.camera_available() else 'NOT installed'}",
+            f"PortAudio / sounddevice (Microphone): "
+            f"{'Available & Ready' if ingestion.microphone_available() else 'NOT available'}",
         ]
         devices = ingestion.list_input_devices()
         if devices:
             lines.append("")
             lines.append("Audio input devices:")
             lines += [f"  #{index}  {name}" for index, name in devices]
-        QMessageBox.information(self, "Devices", "\n".join(lines))
+        QMessageBox.information(self, "Hardware Devices", "\n".join(lines))
 
     def _export_report(self) -> None:
         s = self.state
@@ -190,16 +235,13 @@ class MainWindow(QMainWindow):
             f"About {APP_TITLE}",
             f"<h3>{APP_TITLE}</h3>"
             "<p>Desktop prototype for CS3002 Information Security (BCS-7K), FAST-NU Lahore.</p>"
-            f"<p>{MEMBERS}</p>"
-            "<p>Harvests physical entropy (webcam, microphone, timing jitter), checks its quality "
-            "with statistics and KMeans clustering <i>before</i> hashing, derives keys with "
-            "HKDF-SHA256, and demonstrates how weak randomness breaks keys.</p>",
+            f"<p><b>Authors:</b> {MEMBERS}</p>"
+            "<p>Harvests physical hardware noise (webcam, microphone, timing jitter), verifies entropy "
+            "quality using statistical formulas and KMeans clustering <i>before</i> hashing, derives "
+            "cryptographic keys with RFC 5869 HKDF-SHA256, and demonstrates 2<sup>20</sup> brute-force "
+            "vulnerability when unverified entropy is used.</p>",
         )
 
     # ------------------------------------------------------------------ closing
-    def closeEvent(self, event) -> None:  # noqa: N802 (Qt naming)
-        workers: List = list(self.harvest_tab._workers) + list(self.attack_tab._workers)
-        for worker in workers:
-            if worker.isRunning():
-                worker.wait(5000)
+    def closeEvent(self, event) -> None:
         super().closeEvent(event)

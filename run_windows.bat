@@ -1,12 +1,12 @@
 @echo off
-REM Entropy Quality & Key Vault - one-click start for Windows.
-REM First run creates a virtual environment and installs the packages (needs internet once).
+REM FLUXORA — Entropy Quality Assessment & Key Generation Tool
+REM CS3002 Information Security, FAST-NU Lahore
 cd /d "%~dp0"
 if not exist .venv (
-    echo Creating virtual environment...
+    echo [1/3] Creating virtual environment...
     python -m venv .venv
     if errorlevel 1 (
-        echo Python was not found. Install Python 3.10-3.13 from python.org and tick "Add to PATH".
+        echo Python was not found. Install Python from python.org and tick "Add to PATH".
         pause
         exit /b 1
     )
@@ -16,5 +16,14 @@ if not exist .venv (
 ) else (
     call .venv\Scripts\activate.bat
 )
+
+REM Verify modern UI dependencies
+python -c "import webview, fastapi, uvicorn" >nul 2>&1
+if errorlevel 1 (
+    echo Installing updated UI dependencies...
+    pip install -r requirements.txt
+)
+
+echo Starting FLUXORA...
 python main.py
 if errorlevel 1 pause

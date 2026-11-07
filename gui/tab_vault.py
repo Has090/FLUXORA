@@ -6,6 +6,7 @@ from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import (
     QDialog,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMessageBox,
@@ -17,7 +18,7 @@ from PyQt5.QtWidgets import (
 from core import vault_store
 
 from .state import AppState
-from .widgets import Badge, Banner, Card, KeyField, PassphraseDialog, wrap_scroll
+from .widgets import Badge, Banner, Card, KeyField, PassphraseDialog, Tile, wrap_scroll
 
 
 class VaultViewDialog(QDialog):
@@ -26,26 +27,34 @@ class VaultViewDialog(QDialog):
     def __init__(self, data: dict, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self.setWindowTitle("Opened vault")
-        self.setMinimumWidth(640)
+        self.setMinimumWidth(680)
         layout = QVBoxLayout(self)
-        layout.setSpacing(8)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(12)
+
+        meta_card = Card()
+        meta_card.body.setContentsMargins(14, 10, 14, 10)
         info = QLabel(
-            f"Created (UTC): {data.get('created_utc', '?')}    "
-            f"Entropy sources: {', '.join(data.get('entropy_sources', [])) or '?'}"
+            f"Created (UTC): {data.get('created_utc', '?')}    |    "
+            f"Entropy Sources: {', '.join(data.get('entropy_sources', [])) or '?'}"
         )
         info.setObjectName("muted")
-        layout.addWidget(info)
+        meta_card.body.addWidget(info)
+        layout.addWidget(meta_card)
+
         for label, key, secret in [
-            ("HKDF salt", "hkdf_salt_hex", False),
-            ("AES-256 key", "aes_key_hex", True),
-            ("ECDSA P-256 private key", "ecdsa_private_key_hex", True),
-            ("ECDSA P-256 public key", "ecdsa_public_key_hex", False),
-            ("Signature nonce (128-bit)", "signature_nonce_128_hex", True),
+            ("HKDF Salt (256-bit / 32 bytes)", "hkdf_salt_hex", False),
+            ("AES-256 Symmetric Key (256-bit)", "aes_key_hex", True),
+            ("ECDSA P-256 Private Signing Key", "ecdsa_private_key_hex", True),
+            ("ECDSA P-256 Public Key (Uncompressed)", "ecdsa_public_key_hex", False),
+            ("Signature Nonce (128-bit)", "signature_nonce_128_hex", True),
         ]:
             field = KeyField(label, secret=secret)
             field.set_value(data.get(key, ""))
             layout.addWidget(field)
+
         close = QPushButton("Close")
+        close.setMinimumHeight(36)
         close.clicked.connect(self.accept)
         layout.addWidget(close)
 
@@ -62,79 +71,115 @@ class VaultTab(QWidget):
         content = QWidget()
         content.setObjectName("page")
         layout = QVBoxLayout(content)
-        layout.setContentsMargins(4, 14, 4, 14)
-        layout.setSpacing(12)
+        layout.setContentsMargins(6, 12, 6, 12)
+        layout.setSpacing(14)
 
+        # ---- Card 1: HKDF Extraction Pipeline ----
         head = Card(
-            "3. Cryptographic extraction & key derivation (RFC 5869 HKDF-SHA256)",
-            "Concatenates the sources that passed the gate into input keying material (IKM) and "
-            "derives an AES-256 key, an ECDSA P-256 key pair and a 128-bit signature nonce.",
+            "RFC 5869 HKDF-SHA256 Cryptographic Extraction",
+            "Physical noise passing the gate is concatenated into Input Keying Material (IKM). "
+            "HKDF-Extract conditions the non-uniform entropy with a 256-bit salt, and HKDF-Expand "
+            "derives cryptographically independent keys with unique application context strings.",
         )
-        self.banner = Banner("Capture and analyze entropy first.", "info")
+
+        self.banner = Banner("Capture and verify entropy in tabs 1 and 2 first.", "info")
         head.body.addWidget(self.banner)
+
+        action_tile = Tile()
         row = QHBoxLayout()
-        self.btn_derive = QPushButton("Derive keys with HKDF-SHA256")
+        row.setSpacing(12)
+
+        self.btn_derive = QPushButton("🔐  Derive Cryptographic Keys (HKDF-SHA256)")
         self.btn_derive.setObjectName("primary")
-        self.btn_derive.setMinimumHeight(38)
+        self.btn_derive.setMinimumHeight(40)
         self.btn_derive.clicked.connect(self._derive)
         row.addWidget(self.btn_derive)
+
         self.metrics = QLabel("")
         self.metrics.setObjectName("muted")
         row.addWidget(self.metrics, 1)
-        head.body.addLayout(row)
+
+        action_tile.layout.addLayout(row)
+        head.body.addWidget(action_tile)
         layout.addWidget(head)
 
-        self.keys_card = Card("Derived keys")
-        self.f_salt = KeyField("HKDF random salt (256-bit / 32 bytes)")
-        self.f_aes = KeyField("AES-256 symmetric key (256-bit / 32 bytes)", secret=True)
-        self.f_priv = KeyField("ECDSA P-256 private key (SECP256R1 scalar)", secret=True)
-        self.f_pub = KeyField("ECDSA P-256 public key (uncompressed point)")
-        self.f_nonce = KeyField("Signature nonce (128-bit / 16 bytes)", secret=True)
+        # ---- Card 2: Derived Keys Vault ----
+        self.keys_card = Card(
+            "Cryptographic Key Vault",
+            "Isolated keys derived using domain-separated HKDF 'info' strings.",
+        )
+        self.f_salt = KeyField("HKDF Extraction Salt (256-bit / 32 bytes)")
+        self.f_aes = KeyField("AES-256 Symmetric Encryption Key (256-bit / 32 bytes)", secret=True)
+        self.f_priv = KeyField("ECDSA P-256 Private Signing Key (SECP256R1 scalar)", secret=True)
+        self.f_pub = KeyField("ECDSA P-256 Public Verification Key (Uncompressed (x, y) point)")
+        self.f_nonce = KeyField("Deterministic Signature Nonce (128-bit / 16 bytes)", secret=True)
+
         for field in (self.f_salt, self.f_aes, self.f_priv, self.f_pub, self.f_nonce):
             self.keys_card.body.addWidget(field)
         layout.addWidget(self.keys_card)
 
+        # ---- Card 3: AES-GCM Verification ----
         self.gcm_card = Card(
-            "AES-GCM encrypt / decrypt verification",
-            "Uses the derived AES-256 key and a separate 96-bit nonce.",
+            "AES-GCM Authenticated Round-Trip Verification",
+            "Encrypts and decrypts a verification payload using the derived AES-256 key and a 96-bit nonce.",
         )
-        self.f_gcm_nonce = KeyField("Separate AES-GCM nonce (96-bit / 12 bytes)")
-        self.f_gcm_cipher = KeyField("Ciphertext + authentication tag (hex)")
-        self.f_gcm_plain = KeyField("Decrypted plaintext")
+        self.f_gcm_nonce = KeyField("AES-GCM Initialization Nonce (96-bit / 12 bytes)")
+        self.f_gcm_cipher = KeyField("Ciphertext + 128-bit Authentication Tag (Hex)")
+        self.f_gcm_plain = KeyField("Decrypted Plaintext")
+
         for field in (self.f_gcm_nonce, self.f_gcm_cipher, self.f_gcm_plain):
             self.gcm_card.body.addWidget(field)
+
         self.gcm_badge = Badge("", "neutral")
         self.gcm_card.body.addWidget(self.gcm_badge)
         layout.addWidget(self.gcm_card)
 
+        # ---- Card 4: Vault File Management ----
         self.vault_card = Card(
-            "Key Vault file",
-            "Save the derived secrets to this computer, encrypted with your passphrase "
-            "(scrypt + AES-256-GCM). The public key can also be exported as a standard PEM file.",
+            "Key Vault File & Export",
+            "Store keys securely on disk encrypted with Scrypt + AES-256-GCM, or export the public key as standard PEM.",
         )
+
+        buttons_tile = Tile()
         buttons = QHBoxLayout()
-        self.btn_save = QPushButton("Save encrypted vault…")
+        buttons.setSpacing(10)
+
+        self.btn_save = QPushButton("💾  Save Encrypted Vault (.evault)…")
+        self.btn_save.setMinimumHeight(36)
         self.btn_save.clicked.connect(self._save_vault)
-        self.btn_pem = QPushButton("Export public key (PEM)…")
+        buttons.addWidget(self.btn_save)
+
+        self.btn_pem = QPushButton("📄  Export Public Key (PEM)…")
+        self.btn_pem.setMinimumHeight(36)
         self.btn_pem.clicked.connect(self._export_pem)
-        self.btn_open = QPushButton("Open vault file…")
+        buttons.addWidget(self.btn_pem)
+
+        self.btn_open = QPushButton("📂  Open Existing Vault File…")
+        self.btn_open.setMinimumHeight(36)
         self.btn_open.clicked.connect(self.open_vault_file)
-        for b in (self.btn_save, self.btn_pem, self.btn_open):
-            buttons.addWidget(b)
+        buttons.addWidget(self.btn_open)
+
         buttons.addStretch(1)
-        self.vault_card.body.addLayout(buttons)
+        buttons_tile.layout.addLayout(buttons)
+        self.vault_card.body.addWidget(buttons_tile)
         layout.addWidget(self.vault_card)
 
+        # ---- Bottom Navigation ----
         nav = QHBoxLayout()
-        back = QPushButton("←  Back to Analyze")
+        back = QPushButton("←  Back to Quality Gate")
+        back.setMinimumHeight(38)
         back.clicked.connect(self.go_back.emit)
         nav.addWidget(back)
+
         nav.addStretch(1)
-        self.btn_next = QPushButton("Go to Attack && Tests  →")
+
+        self.btn_next = QPushButton("Proceed to Attack & Tests  →")
+        self.btn_next.setObjectName("primary")
+        self.btn_next.setMinimumHeight(38)
         self.btn_next.clicked.connect(self.go_next.emit)
         nav.addWidget(self.btn_next)
+
         layout.addLayout(nav)
-        layout.addStretch(1)
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -154,13 +199,13 @@ class VaultTab(QWidget):
         elif not passing:
             self.banner.set(
                 "bad",
-                "Key derivation is LOCKED: no source passed the security gate in tab 2. "
-                "Unverified entropy is never turned into keys.",
+                "Key derivation is LOCKED: No hardware source met the security gate thresholds. "
+                "Unverified entropy cannot be used for cryptographic key derivation.",
             )
         elif vault is None:
-            self.banner.set("ok", f"Gate passed. Ready to derive keys from: {', '.join(passing)}.")
+            self.banner.set("ok", f"Gate PASSED. Ready to condition & derive keys from: {', '.join(passing)}.")
         else:
-            self.banner.set("ok", f"Keys derived from: {', '.join(vault['passing_source_names'])}.")
+            self.banner.set("ok", f"Keys derived successfully from: {', '.join(vault['passing_source_names'])}.")
 
         self.btn_derive.setEnabled(bool(passing))
         self.btn_save.setEnabled(vault is not None)
@@ -176,8 +221,8 @@ class VaultTab(QWidget):
             return
 
         self.metrics.setText(
-            f"Sources used: {', '.join(vault['passing_source_names'])}   |   "
-            f"IKM size: {len(vault['ikm']):,} bytes"
+            f"Sources: {', '.join(vault['passing_source_names'])}   |   "
+            f"IKM Size: {len(vault['ikm']):,} bytes ({len(vault['ikm'])*8:,} bits)"
         )
         self.f_salt.set_value(vault["salt_hex"])
         self.f_aes.set_value(vault["aes_key_hex"])
@@ -187,26 +232,26 @@ class VaultTab(QWidget):
         self.f_gcm_nonce.set_value(vault["gcm_nonce_96_hex"])
         self.f_gcm_cipher.set_value(vault["gcm_ciphertext_hex"])
         self.f_gcm_plain.set_value(vault["gcm_decrypted_text"])
+
         if vault["gcm_verified"]:
-            self.gcm_badge.set_kind("pass", "VERIFIED — AES-GCM encryption and decryption round-trip succeeded")
+            self.gcm_badge.set_kind("pass", "AES-GCM Round-Trip VERIFIED — Ciphertext decrypted with valid authentication tag")
         else:
-            self.gcm_badge.set_kind("fail", "FAILED — decrypted text does not match")
+            self.gcm_badge.set_kind("fail", "AES-GCM Authentication FAILED — Decrypted plaintext mismatch")
 
     # ---------------------------------------------------------------- actions
     def _derive(self) -> None:
         try:
             self.state.derive()
-        except Exception as exc:  # noqa: BLE001
-            QMessageBox.critical(self, "Key derivation failed", str(exc))
+        except Exception as exc:
+            QMessageBox.critical(self, "Key Derivation Error", str(exc))
 
     def _save_vault(self) -> None:
         vault = self.state.vault
         if vault is None:
             return
         dialog = PassphraseDialog(
-            "Protect the vault",
-            "Choose a passphrase. It is NOT stored anywhere — if you forget it, the vault cannot "
-            "be opened.",
+            "Protect Key Vault",
+            "Choose a passphrase to protect your key vault on disk. Keys are encrypted using Scrypt KDF + AES-256-GCM.",
             confirm=True,
             min_length=vault_store.MIN_PASSPHRASE_LENGTH,
             parent=self,
@@ -223,35 +268,35 @@ class VaultTab(QWidget):
             path += vault_store.FILE_EXTENSION
         try:
             vault_store.save_vault(path, dialog.passphrase(), vault)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             QMessageBox.critical(self, "Could not save vault", str(exc))
             return
-        QMessageBox.information(self, "Vault saved", f"Encrypted vault written to:\n{path}")
+        QMessageBox.information(self, "Vault Saved", f"Encrypted vault written to:\n{path}")
 
     def _export_pem(self) -> None:
         vault = self.state.vault
         if vault is None:
             return
         path, _ = QFileDialog.getSaveFileName(
-            self, "Export public key", "public_key.pem", "PEM public key (*.pem)"
+            self, "Export Public Key", "public_key.pem", "PEM public key (*.pem)"
         )
         if not path:
             return
         try:
             with open(path, "wb") as handle:
                 handle.write(vault_store.public_key_pem(vault["ecdsa_public_key_hex"]))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             QMessageBox.critical(self, "Could not export key", str(exc))
             return
-        QMessageBox.information(self, "Public key exported", f"Written to:\n{path}")
+        QMessageBox.information(self, "Public Key Exported", f"Written to:\n{path}")
 
     def open_vault_file(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
-            self, "Open vault file", "", f"Entropy Vault (*{vault_store.FILE_EXTENSION});;All files (*)"
+            self, "Open Key Vault File", "", f"Entropy Vault (*{vault_store.FILE_EXTENSION});;All files (*)"
         )
         if not path:
             return
-        dialog = PassphraseDialog("Open vault", "Enter the vault passphrase.", confirm=False, parent=self)
+        dialog = PassphraseDialog("Open Vault", "Enter the passphrase used to encrypt this vault.", confirm=False, parent=self)
         if dialog.exec_() != QDialog.Accepted:
             return
         try:
