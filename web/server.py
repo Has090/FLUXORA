@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from core import analyzer, attack, ingestion, keyderive, nist_tests, report, vault_store
+from core.harvester import LiveEntropyHarvester
 
 app = FastAPI(title="FLUXORA API", version="2.0")
 
@@ -45,6 +46,7 @@ class BackendState:
 
 
 state = BackendState()
+live_harvester = LiveEntropyHarvester()
 
 
 # Request Models
@@ -112,6 +114,59 @@ def test_camera(req: Dict[str, int]):
         }
     except Exception as exc:
         return {"success": False, "error": str(exc)}
+
+
+@app.post("/api/harvest/start")
+def harvest_start(req: CaptureRequest):
+    ok = live_harvester.start(
+        use_camera=req.use_camera,
+        camera_index=req.camera_index,
+        sim_camera=req.sim_camera,
+        use_mic=req.use_mic,
+        mic_device=req.mic_device,
+        sim_mic=req.sim_mic,
+        use_timing=req.use_timing,
+    )
+    return {"success": ok, "is_running": live_harvester.is_running}
+
+
+@app.get("/api/harvest/live")
+def harvest_live():
+    return live_harvester.get_telemetry()
+
+
+@app.post("/api/harvest/stop")
+def harvest_stop():
+    finalized = live_harvester.stop()
+    if not finalized:
+        raise HTTPException(status_code=400, detail="No entropy was captured during this session.")
+
+    state.harvested = finalized
+    simulated: Set[str] = set()
+    if live_harvester.sim_camera:
+        simulated.add("Covered camera (demo)")
+    if live_harvester.sim_mic:
+        simulated.add("Silent microphone (demo)")
+    state.simulated = simulated
+    state.camera_preview_b64 = live_harvester.camera_preview_b64
+
+    # Run ML & statistical quality analysis automatically on the harvested session
+    _run_analysis_internal()
+    return _build_harvest_payload(live_harvester.errors)
+
+
+@app.post("/api/harvest/reset")
+def harvest_reset():
+    if live_harvester.is_running:
+        live_harvester.stop()
+    state.harvested = {}
+    state.simulated = set()
+    state.analyses = []
+    state.passing = set()
+    state.vault = None
+    state.nist_rows = []
+    state.exploit = None
+    return {"success": True}
 
 
 @app.post("/api/capture")
