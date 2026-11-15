@@ -1,7 +1,5 @@
 # Implementation Plan: Entropy Quality Assessment & Key Generation Tool
 
-CS3002 Information Security (BCS-7K), FAST-NU Lahore.
-
 ## 1. Overview
 
 A Python prototype that collects raw physical entropy (webcam, microphone, timing jitter), checks its quality with statistical metrics and unsupervised ML before hashing, blocks weak sources, derives keys with HKDF (RFC 5869), and demonstrates how weak entropy leads to compromised keys. It follows the four modules in the proposal and nothing more.

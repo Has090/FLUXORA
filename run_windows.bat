@@ -1,6 +1,6 @@
 @echo off
 REM FLUXORA — Entropy Quality Assessment & Key Generation Tool
-REM CS3002 Information Security, FAST-NU Lahore
+REM Physical Entropy Conditioning & Key Vault Architecture
 cd /d "%~dp0"
 if not exist .venv (
     echo [1/3] Creating virtual environment...

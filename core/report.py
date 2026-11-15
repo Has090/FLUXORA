@@ -32,7 +32,7 @@ def build_report(
     lines.append("# Entropy Quality & Key Vault - Session Report")
     lines.append("")
     lines.append(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    lines.append("CS3002 Information Security (BCS-7K), FAST-NU Lahore")
+    lines.append("FLUXORA Cryptographic Audit & Entropy Quality Session Report")
     lines.append("")
 
     lines.append("## 1. Entropy sources and security gate")

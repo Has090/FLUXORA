@@ -18,7 +18,7 @@ NIST_STREAM_BYTES = 4096
 
 def derive_keys_and_streams(
     passing_sources: Dict[str, bytes],
-    sample_plaintext: bytes = b"CS3002 Information Security - HKDF Verified Key Test",
+    sample_plaintext: bytes = b"FLUXORA Pipeline - HKDF Verified Key Test",
 ) -> Dict[str, Any]:
     """
     Concatenates data from passing sources as input keying material (IKM) and runs

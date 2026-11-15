@@ -88,7 +88,7 @@ class MainWindow(QMainWindow):
 
         title_box.addLayout(title_row)
 
-        subtitle = QLabel("CS3002 Information Security • FAST-NU Lahore")
+        subtitle = QLabel("Physical Entropy Conditioning & Quality Gating Architecture")
         subtitle.setObjectName("caption")
         title_box.addWidget(subtitle)
         top_row.addLayout(title_box, 1)
@@ -97,13 +97,13 @@ class MainWindow(QMainWindow):
         badge_box = QHBoxLayout()
         badge_box.setSpacing(8)
 
-        chip_course = QLabel("CS3002 INFOSEC")
-        chip_course.setObjectName("chip")
-        badge_box.addWidget(chip_course)
+        chip_gate = QLabel("ENTROPY GATE")
+        chip_gate.setObjectName("chip")
+        badge_box.addWidget(chip_gate)
 
-        chip_uni = QLabel("FAST-NU LAHORE")
-        chip_uni.setObjectName("chip")
-        badge_box.addWidget(chip_uni)
+        chip_hkdf = QLabel("RFC 5869 HKDF")
+        chip_hkdf.setObjectName("chip")
+        badge_box.addWidget(chip_hkdf)
 
         top_row.addLayout(badge_box)
         header.body.addLayout(top_row)
@@ -233,8 +233,7 @@ class MainWindow(QMainWindow):
             self,
             f"About {APP_TITLE}",
             f"<h3>{APP_TITLE}</h3>"
-            "<p>Desktop prototype for CS3002 Information Security (BCS-7K), FAST-NU Lahore.</p>"
-            f"<p><b>Authors:</b> {MEMBERS}</p>"
+            "<p>Entropy Quality Assessment & Key Generation Tool.</p>"
             "<p>Harvests physical hardware noise (webcam, microphone, timing jitter), verifies entropy "
             "quality using statistical formulas and KMeans clustering <i>before</i> hashing, derives "
             "cryptographic keys with RFC 5869 HKDF-SHA256, and demonstrates 2<sup>20</sup> brute-force "

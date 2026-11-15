@@ -1,6 +1,6 @@
 """
 Entropy Quality Assessment & Key Generation Tool - FLUXORA.
-CS3002 Information Security (BCS-7K), FAST-NU Lahore
+Physical Entropy Conditioning, Quality Gating, and Key Vault.
 
 Default run:
     python main.py             (Modern high-fidelity native Desktop Webview UI)
