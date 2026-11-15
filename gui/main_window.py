@@ -29,7 +29,6 @@ from .tab_vault import VaultTab
 from .widgets import Card
 
 APP_TITLE = "FLUXORA — Entropy Quality & Key Vault"
-MEMBERS = "Shawaiz Ali (L23-0510)   •   Aimen Abdul (L23-0670)   •   Hassan Raza (L23-3049)"
 
 
 class MainWindow(QMainWindow):
@@ -89,9 +88,9 @@ class MainWindow(QMainWindow):
 
         title_box.addLayout(title_row)
 
-        members = QLabel(f"Project Team:  {MEMBERS}")
-        members.setObjectName("caption")
-        title_box.addWidget(members)
+        subtitle = QLabel("CS3002 Information Security • FAST-NU Lahore")
+        subtitle.setObjectName("caption")
+        title_box.addWidget(subtitle)
         top_row.addLayout(title_box, 1)
 
         # Metadata badges on the right

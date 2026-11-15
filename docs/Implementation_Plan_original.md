@@ -1,6 +1,6 @@
 # Implementation Plan: Entropy Quality Assessment & Key Generation Tool
 
-CS3002 Information Security (BCS-7K), FAST-NU Lahore. Shawaiz Ali, Aimen Abdul, Hassan Raza.
+CS3002 Information Security (BCS-7K), FAST-NU Lahore.
 
 ## 1. Overview
 

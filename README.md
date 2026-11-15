@@ -1,7 +1,6 @@
 # Entropy Quality Assessment & Key Generation Tool — Desktop Software
 
 CS3002 Information Security (BCS-7K), FAST-NU Lahore
-Shawaiz Ali (L23-0510) • Aimen Abdul (L23-0670) • Hassan Raza (L23-3049)
 
 A desktop program (Windows / Linux / macOS) that collects **real physical randomness** from the
 computer's webcam, microphone and CPU timing, **checks its quality before using it**, and only then
