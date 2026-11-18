@@ -62,9 +62,9 @@ def capture(app, win):
 def test_full_flow_pass_derive_attack(app, window):
     s = window.state
     capture(app, window)
-    assert set(s.harvested) == {"Camera", "Microphone", "Timing Jitter"}
+    assert set(s.harvested) == {"Camera", "Microphone"}
     assert all(r["verdict"] == "PASS" for r in s.analyses)
-    assert "(3/3 pass)" in window.tabs.tabText(1)
+    assert "(2/2 pass)" in window.tabs.tabText(1)
 
     window.vault_tab.btn_derive.click()
     assert s.vault is not None and s.vault["gcm_verified"]
@@ -81,7 +81,6 @@ def test_full_flow_pass_derive_attack(app, window):
 
 def test_demo_toggles_block_sources_and_lock_the_vault(app, window):
     tab = window.harvest_tab
-    tab.cb_timing.setChecked(False)
     tab.cb_sim_camera.setChecked(True)
     tab.cb_sim_mic.setChecked(True)
     capture(app, window)
@@ -97,7 +96,6 @@ def test_demo_toggles_block_sources_and_lock_the_vault(app, window):
 def test_covered_camera_through_real_capture_path_is_blocked(app, window):
     tab = window.harvest_tab
     tab.cb_mic.setChecked(False)
-    tab.cb_timing.setChecked(False)
     FakeCap.static = True
     try:
         capture(app, window)
@@ -119,7 +117,7 @@ def test_changing_thresholds_reanalyzes_and_invalidates_vault(app, window):
     assert not window.vault_tab.btn_derive.isEnabled()
 
     window.analyze_tab.btn_reset.click()
-    assert len(s.passing) == 3 and window.vault_tab.btn_derive.isEnabled()
+    assert len(s.passing) == 2 and window.vault_tab.btn_derive.isEnabled()
 
 
 def test_missing_camera_shows_error_but_other_sources_still_work(app, window, monkeypatch):
@@ -132,7 +130,7 @@ def test_missing_camera_shows_error_but_other_sources_still_work(app, window, mo
 
     monkeypatch.setattr(ingestion, "cv2", BrokenCV)
     capture(app, window)
-    assert set(window.state.harvested) == {"Microphone", "Timing Jitter"}
+    assert set(window.state.harvested) == {"Microphone"}
     assert "Camera" in window.harvest_tab.status._label.text()
 
 
@@ -153,7 +151,7 @@ def test_export_report_text(app, window):
     s = window.state
     text = report.build_report(s.analyses, s.min_entropy_threshold, s.dispersion_threshold,
                                analyzer.WINDOW_SIZE, sorted(s.simulated), s.vault, s.nist_rows, s.exploit)
-    assert "Session Report" in text and "Timing Jitter" in text
+    assert "Session Report" in text and "Camera" in text and "Microphone" in text
 
 
 def test_save_export_and_open_vault_through_the_gui(app, window, monkeypatch, tmp_path):

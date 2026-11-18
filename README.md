@@ -1,32 +1,30 @@
-# Entropy Quality Assessment & Key Generation Tool — Desktop Software
+# FLUXORA — Entropy Quality Assessment & Key Generation Tool
 
 Physical Entropy Conditioning, Quality Gating, and Key Vault System.
 
-A desktop program (Windows / Linux / macOS) that collects **real physical randomness** from the
-computer's webcam, microphone and CPU timing, **checks its quality before using it**, and only then
-turns it into cryptographic keys. It also shows what happens when weak randomness is used.
+A desktop application (Windows / Linux / macOS) that collects **real physical randomness** from the computer's **webcam** and **enabled microphone**, **verifies randomness quality using statistical metrics and machine learning before hashing**, blocks predictable sources, conditions approved entropy via RFC 5869 HKDF-SHA256, and demonstrates why weak randomness fails against brute-force attacks.
 
-## What the program does
+---
 
-| Tab | Module (from the proposal) | What happens |
+## 4-Stage Pipeline (Proposal Modules)
+
+| Tab | Proposal Module | What Happens |
 |---|---|---|
-| **1. Harvest** | Sensor ingestion & pre-processing | Reads the webcam (frame-difference noise), the microphone (audio sample noise) and nanosecond timing jitter. The least-significant bit of each reading is packed into 4,096-byte blocks. You can pick the camera / microphone and preview the camera. |
-| **2. Analyze** | ML & statistical quality analyzer + security gate | For each source: Shannon entropy, min-entropy, bit balance, window mean / variance, lag-1 autocorrelation and a **KMeans (k = 2) cluster-dispersion** score. A source passes only if min-entropy ≥ 5.5 bits/byte **and** dispersion ≥ 50 (both editable). Plots show the byte histogram and the window clusters. |
-| **3. Key Vault** | HKDF conditioning & key derivation | Only sources that passed the gate are used (all others are blocked). HKDF-SHA256 (RFC 5869) derives an AES-256 key, an ECDSA P-256 key pair and a 128-bit signature nonce; an AES-GCM encrypt/decrypt check proves the key works. Keys can be saved to a passphrase-protected vault file. |
-| **4. Attack & Tests** | NIST benchmark + exploit demo | NIST SP 800-22 tests (Frequency, Runs, Block Frequency) on the raw input vs the HKDF output, and a 2^20 brute-force attack that cracks a key made from a 20-bit seed in about a second or less while the gated key survives. |
+| **1. Harvest** | Sensor Ingestion & Pre-Processing | Streams least-significant-bit (LSB) noise from **Webcam** frame differences (with live camera view & LSB bitplane noise map) and **enabled Microphone** 16-bit PCM audio (with live dBFS VU meter). Supports arbitrary-duration live harvesting with rolling SHA-256 digests or single quick 4,096-byte capture. |
+| **2. Analyze** | ML & Statistical Quality Analyzer + Security Gate | Computes Shannon entropy, min-entropy, bit balance, and 64-byte windowed features (mean, variance, lag-1 autocorrelation), then runs **KMeans (`k = 2`)** clustering. A source passes **only** if `min-entropy >= 4.5 bits/byte` **and** `dispersion >= 50.0` (live-adjustable). Visual gate cards and plots show byte uniformity and cluster spread. |
+| **3. Key Vault** | Cryptographic Extraction & Key Vault | Locked unless at least one source passes Step 2. Concatenates approved raw bytes as Input Keying Material (IKM) and derives an **AES-256 key**, an **ECDSA P-256 key pair**, and a **128-bit signature nonce** via **HKDF-SHA256**. Includes a live custom-message AES-256-GCM test, PEM public-key export, and passphrase-encrypted `.evault` storage (`Scrypt + AES-256-GCM`). |
+| **4. Attack & NIST** | NIST Benchmark & Low-Entropy Exploit | Runs **NIST SP 800-22** tests (Frequency Monobit, Runs, Block Frequency; pass if `p >= 0.01`) side-by-side on raw hardware bytes vs. HKDF output, and executes a live `2^20` (1,048,576 candidate) brute-force search cracking an unverified 20-bit seed key in ~1s while the gate-approved HKDF key resists search. |
 
-Extra desktop features: menu bar (File / Tools / Help), session report export (Markdown),
-encrypted `.evault` file, PEM public-key export, copy buttons, hidden-by-default secrets, background
-threads (the window never freezes), and "Demo" tick-boxes that simulate a covered camera / silent
-microphone so the gate can be shown without touching the hardware.
+Additional features: offline-bundled modern WebView2 desktop UI (also opens in browser), Markdown session audit report export (never writes secret keys), non-blocking toast notifications, masked-by-default secrets, and **Security Gate Demo toggles** simulating covered-camera / silent-mic zero streams.
 
-## Run it
+---
 
-You need Python 3.10 or newer (the test suite and the packaged build run on Python 3.11-3.13).
+## Run It
 
-**Windows:** double-click `run_windows.bat` (first start creates `.venv` and installs everything automatically).
+Requires Python 3.10 or newer (tested on Python 3.11–3.13).
 
-**Linux / macOS:** `./run.sh`
+- **Windows:** double-click `run_windows.bat` (automatically sets up `.venv` and installs dependencies on first run).
+- **Linux / macOS:** `./run.sh` (Linux audio requires PortAudio: `sudo apt install libportaudio2`).
 
 **Command Line:**
 ```bash
@@ -34,68 +32,78 @@ python -m venv .venv
 .venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 
-# Launch modern desktop interface:
+# Launch modern native desktop window (default):
 python main.py
 
-# Or launch directly in your default web browser:
+# Launch directly in your default web browser:
 python main.py --browser
 
-# Or launch legacy Qt5 interface:
+# Launch legacy PyQt5 desktop UI:
 python main.py --qt
 
-# Headless pipeline self-test:
+# Run headless pipeline self-test:
 python main.py --selftest
 ```
 
-## Suggested demo for the presentation
+---
 
-1. **Harvest** → tick all three sources → *Capture physical entropy* (cover nothing). Show the camera frame and the raw bytes.
-2. **Analyze** → all sources PASS. Click each row to show the flat histogram and the wide cluster cloud.
-3. Go back to **Harvest** → tick *Demo: simulate a covered camera* → capture again. Camera is **BLOCKED**; its plot collapses to a single dot. (Or really cover the webcam with your hand.)
-4. **Key Vault** → *Derive keys*. Only the passing sources are used. Press *Show* to reveal the keys, then *Save encrypted vault…*.
-5. **Attack & Tests** → NIST table, then *Run 2^20 brute-force exploit*: weak key COMPROMISED, gated key SECURE.
-6. *File → Export session report…* for the numbers used in the report.
+## Suggested Presentation Demo Flow
 
-## Project layout
+1. **1. Harvest**: Confirm your webcam and enabled microphone are ticked, then click **Start Live Harvest**. Watch the **Camera Frame** alongside the green **LSB Noise Map**, speak or tap near the mic to animate the **dBFS VU Meter**, and observe the **Master Rolling SHA-256 Digest** updating in real time. Click **Stop & Finalize** and then **Analyze Session →**.
+2. **2. Analyze**: Show the visual gate cards and inspect the table & charts — genuine sensor noise stays flat across the byte histogram and spreads widely across the KMeans feature cloud (`PASS`).
+3. **Test Gate Rejection**: Return to **1. Harvest**, tick *Simulate covered camera* (or physically cover the lens), harvest again, and show **2. Analyze** marking the camera **`BLOCKED`** with its KMeans scatter collapsing to a single dot.
+4. **3. Key Vault**: Click **Derive Cryptographic Keys (HKDF-SHA256)**. Point out that only the approved source(s) entered the IKM, reveal a key, test encrypting a custom message in the **AES-256-GCM** box, or save an encrypted `.evault` file.
+5. **4. Attack & NIST**: Compare the **NIST SP 800-22** p-values, then run **Execute 2^20 Brute-Force Exploit**: the unverified 20-bit weak key is **COMPROMISED** and plaintext exposed in ~1s, while the gated HKDF key remains **SECURE / SURVIVED**.
+6. Click **Export Report** in the header to save a clean Markdown summary of all measurements.
 
+---
+
+## Project Layout
+
+```text
+main.py                 Application entry point (WebView2 / --browser / --qt / --selftest)
+core/                   Pure backend logic (GUI-independent)
+  ingestion.py            Module 1a: webcam & enabled-microphone LSB capture
+  harvester.py            Module 1b: continuous live streaming, LSB noise map & rolling SHA-256
+  analyzer.py             Module 2:  statistics, 64B window features, KMeans clustering & gate
+  keyderive.py            Module 3:  RFC 5869 HKDF-SHA256, AES-GCM verification, ECDSA P-256
+  nist_tests.py           Module 4a: NIST SP 800-22 (Monobit, Runs, Block Frequency)
+  attack.py               Module 4b: 2^20 low-entropy key recovery exploit demo
+  vault_store.py          Passphrase-encrypted .evault storage (Scrypt + AES-256-GCM) & PEM export
+  report.py               Markdown session audit report builder
+web/
+  server.py               FastAPI REST backend bridging core/ modules to the UI
+  static/index.html       Offline-capable responsive UI (Tailwind CSS, Lucide, Chart.js)
+gui/                    Legacy PyQt5 desktop interface (--qt fallback)
+tests/                  Automated backend & GUI smoke test suite (pytest)
+assets/                 Application icon
+docs/                   Proposal implementation plan & architecture notes
 ```
-main.py                 start the program (python main.py)
-core/                   all the logic (no GUI code)
-  ingestion.py            Module 1  webcam / microphone / timing capture
-  analyzer.py             Module 2  statistics, KMeans clustering, security gate
-  keyderive.py            Module 3  HKDF, AES-GCM, ECDSA key derivation
-  nist_tests.py           Module 4a NIST SP 800-22 tests
-  attack.py               Module 4b brute-force exploit demo
-  vault_store.py          NEW       passphrase-encrypted vault file (scrypt + AES-256-GCM)
-  report.py               NEW       Markdown session report
-gui/                    PyQt5 desktop interface (one file per tab)
-tests/                  automated tests (python -m pytest -q)
-assets/                 application icon
-docs/                   proposal, original implementation plan, CHANGES.md
+
+---
+
+## Automated Tests
+
+```bash
+python -m pytest -v
 ```
+Runs unit and end-to-end GUI smoke tests with mocked camera/microphone devices so it executes reliably on any machine.
 
-## Tests
+---
 
-```
-python -m pytest -q
-```
-Runs the backend and the whole window with fake webcam / microphone, so it works on any machine.
+## Build Stand-Alone Executable
 
-## Build a stand-alone program (no Python needed on the target PC)
+- **Windows:** run `run_windows.bat` once, then `build_exe.bat` → `dist\EntropyVault\EntropyVault.exe`
+- **Linux / macOS:** `./run.sh` once, then `./build_exe.sh`
 
-Windows: run `run_windows.bat` once, then `build_exe.bat` → `dist\EntropyVault\EntropyVault.exe`
-Linux / macOS: `./run.sh` once, then `./build_exe.sh`
-
-The folder is large (several hundred MB) because it contains scikit-learn and SciPy.
-Build on the operating system you want to run on (a Linux build does not run on Windows).
+---
 
 ## Troubleshooting
 
-| Problem | Fix |
+| Issue | Solution |
 |---|---|
-| "Could not open webcam" | Close other programs using the camera (Zoom, Teams). Try camera index 1 and press *Test camera*. Allow camera access for desktop apps in Windows Privacy settings. |
-| Webcam takes very long to open on Windows | Set `OPENCV_VIDEOIO_PRIORITY_MSMF=0` before starting (`set OPENCV_VIDEOIO_PRIORITY_MSMF=0` then `python main.py`). |
-| Microphone greyed out / "PortAudio not available" | Linux: `sudo apt install libportaudio2`. Windows/macOS: `pip install --force-reinstall sounddevice`. |
-| Microphone records but gets BLOCKED | A very quiet or digitally-silent microphone really has low entropy — that is the gate working. Check that the right input device is selected. |
-| A real source is BLOCKED and you think it should pass | The thresholds are starting values. In tab 2 change them and press *Apply* (re-analyzes the captured data). Tune them with one good capture and one covered-camera capture. |
-| One NIST test shows FAIL for the raw input | Each test has a 1 % false-alarm rate by design (p < 0.01). Capture again. The HKDF output is a pseudo-random expansion and normally passes. |
+| `"Could not open webcam"` | Close other apps using the camera (Zoom, Teams, Camera app), verify Windows camera privacy permissions, or try another camera index and click **Test Camera**. |
+| No enabled microphone shown | Check **Windows Settings → Sound → Input** to verify a microphone is connected and enabled, then click **Refresh**. |
+| Audio driver missing (`PortAudio`) | Linux: `sudo apt install libportaudio2`. Windows/macOS: `pip install --force-reinstall sounddevice`. |
+| Real microphone gets `BLOCKED` | On laptops with heavy digital noise-suppression/auto-mute in quiet rooms, ambient samples may hold near zero; click inside the mic or lower the Min-Entropy slider in **2. Analyze** slightly during experimentation. |
+| Raw NIST test shows `FAIL` occasionally | Each NIST test uses `α = 0.01` (expected 1% false reject rate on raw samples); HKDF-conditioned output expands deterministically into a uniform pseudo-random stream. |

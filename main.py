@@ -25,13 +25,21 @@ def selftest() -> int:
 
     from core import analyzer, attack, ingestion, keyderive, nist_tests, vault_store
 
-    print("1. timing-jitter capture ...", end=" ")
-    timing = ingestion.capture_timing_jitter()
-    print(f"{len(timing)} bytes")
+    import numpy as np
+
+    print("1. LSB packing & demo weak source ...", end=" ")
+    packed = ingestion.pack_lsb_bits(np.ones(32768, dtype=np.uint8), 4096)
+    weak = ingestion.simulate_weak_source(4096)
+    ok_step1 = len(packed) == 4096 and weak == bytes(4096)
+    print("4096 bytes OK" if ok_step1 else "FAILED")
     print("2. analyzer + KMeans gate ...", end=" ")
-    results, passing = analyzer.analyze_all_sources({"Timing Jitter": timing, "Covered camera (demo)": bytes(4096)})
+    good_sample = os.urandom(4096)
+    results, passing = analyzer.analyze_all_sources(
+        {"Webcam Sensor (test)": good_sample, "Covered camera (demo)": weak}
+    )
+    ok_gate = "Webcam Sensor (test)" in passing and "Covered camera (demo)" not in passing
     print({r["source"]: r["verdict"] for r in results})
-    good = {"Reference (os.urandom)": os.urandom(4096)}
+    good = {"Webcam Sensor (test)": good_sample}
     print("3. HKDF key derivation ...", end=" ")
     vault = keyderive.derive_keys_and_streams(good)
     print("AES-GCM verified" if vault["gcm_verified"] else "FAILED")
@@ -42,7 +50,7 @@ def selftest() -> int:
     import tempfile
     path = os.path.join(tempfile.mkdtemp(), "selftest.evault")
     vault_store.save_vault(path, "selftest-passphrase", vault)
-    ok = vault_store.load_vault(path, "selftest-passphrase")["aes_key_hex"] == vault["aes_key_hex"]
+    ok = ok_step1 and ok_gate and vault_store.load_vault(path, "selftest-passphrase")["aes_key_hex"] == vault["aes_key_hex"]
     print("round trip OK" if ok else "FAILED")
     print("6. brute-force exploit demo ...", end=" ")
     result = attack.run_low_entropy_exploit(conditioned_aes_key=vault["aes_key"])

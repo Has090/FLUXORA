@@ -1,15 +1,19 @@
 """FastAPI Backend Server for FLUXORA.
-Bridges the physical hardware sensors, ML quality gate, HKDF pipeline,
-NIST benchmarks, and exploit demo to a modern, responsive Web/Desktop UI.
+Bridges the physical hardware sensors (webcam & microphone), ML quality gate,
+RFC 5869 HKDF pipeline, NIST SP 800-22 benchmarks, and 2^20 exploit demo
+to the modern Web/Desktop UI.
 """
 
 import base64
+import hashlib
 import os
 import tempfile
+import threading
 from typing import Any, Dict, List, Optional, Set
 
 import cv2
 import numpy as np
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
@@ -17,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from core import analyzer, attack, ingestion, keyderive, nist_tests, report, vault_store
-from core.harvester import LiveEntropyHarvester
+from core.harvester import LiveEntropyHarvester, diff_to_lsb_map_b64, encode_bgr_b64
 
 app = FastAPI(title="FLUXORA API", version="2.0")
 
@@ -30,26 +34,32 @@ app.add_middleware(
 )
 
 
-# Global Application State
 class BackendState:
-    def __init__(self):
+    def __init__(self) -> None:
         self.harvested: Dict[str, bytes] = {}
         self.simulated: Set[str] = set()
         self.camera_preview_b64: Optional[str] = None
+        self.camera_lsb_preview_b64: Optional[str] = None
         self.min_entropy_threshold: float = analyzer.MIN_ENTROPY_THRESHOLD
         self.dispersion_threshold: float = analyzer.DISPERSION_THRESHOLD
         self.analyses: List[Dict[str, Any]] = []
-        self.passing: Set[str] = set()
+        self.passing: Dict[str, bytes] = {}
         self.vault: Optional[Dict[str, Any]] = None
         self.nist_rows: List[Dict[str, Any]] = []
         self.exploit: Optional[Dict[str, Any]] = None
+        self.exploit_running: bool = False
+        self.exploit_phase: str = "idle"
+        self.exploit_done: int = 0
+        self.exploit_total: int = attack.SEARCH_SPACE
+        self.exploit_used_vault_key: bool = False
+        self.exploit_error: Optional[str] = None
 
 
 state = BackendState()
 live_harvester = LiveEntropyHarvester()
+_exploit_lock = threading.Lock()
 
 
-# Request Models
 class CaptureRequest(BaseModel):
     use_camera: bool = True
     camera_index: int = 0
@@ -57,12 +67,15 @@ class CaptureRequest(BaseModel):
     use_mic: bool = True
     mic_device: Optional[int] = None
     sim_mic: bool = False
-    use_timing: bool = True
 
 
 class ThresholdRequest(BaseModel):
     min_entropy: float
     dispersion: float
+
+
+class VerifyGcmRequest(BaseModel):
+    plaintext: str
 
 
 class SaveVaultRequest(BaseModel):
@@ -75,14 +88,20 @@ class OpenVaultRequest(BaseModel):
     vault_b64: str
 
 
-# Helper to convert OpenCV BGR frame to base64 JPEG
 def frame_to_b64(frame: np.ndarray, max_width: int = 320) -> str:
-    h, w = frame.shape[:2]
-    if w > max_width:
-        scale = max_width / float(w)
-        frame = cv2.resize(frame, (max_width, int(h * scale)), interpolation=cv2.INTER_AREA)
-    _, buffer = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
-    return base64.b64encode(buffer).decode("utf-8")
+    """Encodes a BGR frame into a raw base64 JPEG string (without data URI prefix)."""
+    encoded = encode_bgr_b64(frame, max_width=max_width)
+    return encoded or ""
+
+
+def _bits_bytes_to_lsb_map(raw_bytes: bytes) -> Optional[str]:
+    """Renders captured packed LSB bytes as a 128x128 binary noise matrix JPEG (raw base64)."""
+    if len(raw_bytes) < 2048:
+        repeats = (2048 // max(len(raw_bytes), 1)) + 1
+        raw_bytes = (raw_bytes * repeats)[:2048]
+    grid = np.unpackbits(np.frombuffer(raw_bytes[:2048], dtype=np.uint8)).reshape(128, 128)
+    b64, _ = diff_to_lsb_map_b64(grid, max_width=256)
+    return b64
 
 
 @app.get("/api/status")
@@ -118,6 +137,9 @@ def test_camera(req: Dict[str, int]):
 
 @app.post("/api/harvest/start")
 def harvest_start(req: CaptureRequest):
+    if not (req.use_camera or req.use_mic):
+        raise HTTPException(status_code=400, detail="Select at least one entropy source (Webcam or Microphone).")
+
     ok = live_harvester.start(
         use_camera=req.use_camera,
         camera_index=req.camera_index,
@@ -125,7 +147,6 @@ def harvest_start(req: CaptureRequest):
         use_mic=req.use_mic,
         mic_device=req.mic_device,
         sim_mic=req.sim_mic,
-        use_timing=req.use_timing,
     )
     return {"success": ok, "is_running": live_harvester.is_running}
 
@@ -139,18 +160,21 @@ def harvest_live():
 def harvest_stop():
     finalized = live_harvester.stop()
     if not finalized:
-        raise HTTPException(status_code=400, detail="No entropy was captured during this session.")
+        err_msg = " | ".join(live_harvester.errors) if live_harvester.errors else "No entropy was captured during this session."
+        raise HTTPException(status_code=400, detail=err_msg)
 
     state.harvested = finalized
     simulated: Set[str] = set()
-    if live_harvester.sim_camera:
-        simulated.add("Covered camera (demo)")
-    if live_harvester.sim_mic:
-        simulated.add("Silent microphone (demo)")
+    if live_harvester.sim_camera and "Webcam Video" in finalized:
+        simulated.add("Webcam Video")
+    if live_harvester.sim_mic and "Microphone Audio" in finalized:
+        simulated.add("Microphone Audio")
     state.simulated = simulated
     state.camera_preview_b64 = live_harvester.camera_preview_b64
+    state.camera_lsb_preview_b64 = live_harvester.camera_lsb_preview_b64
+    if state.camera_lsb_preview_b64 is None and "Webcam Video" in finalized:
+        state.camera_lsb_preview_b64 = _bits_bytes_to_lsb_map(finalized["Webcam Video"])
 
-    # Run ML & statistical quality analysis automatically on the harvested session
     _run_analysis_internal()
     return _build_harvest_payload(live_harvester.errors)
 
@@ -161,8 +185,10 @@ def harvest_reset():
         live_harvester.stop()
     state.harvested = {}
     state.simulated = set()
+    state.camera_preview_b64 = None
+    state.camera_lsb_preview_b64 = None
     state.analyses = []
-    state.passing = set()
+    state.passing = {}
     state.vault = None
     state.nist_rows = []
     state.exploit = None
@@ -171,6 +197,9 @@ def harvest_reset():
 
 @app.post("/api/capture")
 def capture_entropy(req: CaptureRequest):
+    if not (req.use_camera or req.use_mic):
+        raise HTTPException(status_code=400, detail="Select at least one entropy source (Webcam or Microphone).")
+
     data: Dict[str, bytes] = {}
     simulated: Set[str] = set()
     errors: List[str] = []
@@ -206,22 +235,18 @@ def capture_entropy(req: CaptureRequest):
             except Exception as exc:
                 errors.append(f"Microphone: {exc}")
 
-    if req.use_timing:
-        try:
-            data["CPU Timing Jitter"] = ingestion.capture_timing_jitter(num_bytes=num_bytes)
-        except Exception as exc:
-            errors.append(f"Timing Jitter: {exc}")
-
     if not data:
         raise HTTPException(status_code=400, detail="No entropy could be gathered: " + " | ".join(errors))
 
     state.harvested = data
     state.simulated = simulated
     state.camera_preview_b64 = frame_to_b64(preview_frame) if preview_frame is not None else None
+    if "Webcam Video" in data:
+        state.camera_lsb_preview_b64 = _bits_bytes_to_lsb_map(data["Webcam Video"])
+    else:
+        state.camera_lsb_preview_b64 = None
 
-    # Automatically run initial analysis
     _run_analysis_internal()
-
     return _build_harvest_payload(errors)
 
 
@@ -231,16 +256,19 @@ def _build_harvest_payload(errors: Optional[List[str]] = None) -> Dict[str, Any]
         bits = "".join(str(b) for b in np.unpackbits(np.frombuffer(raw_bytes[:8], dtype=np.uint8)))
         verdict = next((a["verdict"] for a in state.analyses if a["source"] == name), None)
         passed = next((a["passed"] for a in state.analyses if a["source"] == name), False)
+        is_cam = "Camera" in name or "Webcam" in name
         sources.append({
             "name": name,
             "byte_count": len(raw_bytes),
             "bit_count": len(raw_bytes) * 8,
+            "sha256": hashlib.sha256(raw_bytes).hexdigest(),
             "hex_preview": raw_bytes[:24].hex(),
             "bit_preview": bits,
             "is_simulated": name in state.simulated,
             "verdict": verdict,
             "passed": passed,
-            "preview_b64": state.camera_preview_b64 if "Camera" in name or "Webcam" in name else None,
+            "preview_b64": state.camera_preview_b64 if is_cam else None,
+            "lsb_preview_b64": state.camera_lsb_preview_b64 if is_cam else None,
         })
     return {
         "success": True,
@@ -251,10 +279,10 @@ def _build_harvest_payload(errors: Optional[List[str]] = None) -> Dict[str, Any]
     }
 
 
-def _run_analysis_internal():
+def _run_analysis_internal() -> None:
     if not state.harvested:
         state.analyses = []
-        state.passing = set()
+        state.passing = {}
         return
 
     analyses, passing = analyzer.analyze_all_sources(
@@ -262,11 +290,33 @@ def _run_analysis_internal():
         min_entropy_threshold=state.min_entropy_threshold,
         dispersion_threshold=state.dispersion_threshold,
     )
+    old_passing = set(state.vault["passing_source_names"]) if state.vault else None
     state.analyses = analyses
     state.passing = passing
-    state.vault = None
-    state.nist_rows = []
-    state.exploit = None
+    if old_passing is None or old_passing != set(passing.keys()):
+        state.vault = None
+        state.nist_rows = []
+        state.exploit = None
+
+
+def _build_verdict_reason(record: Dict[str, Any], passes_ent: bool, passes_disp: bool) -> str:
+    min_ent = record["min_entropy"]
+    disp = record["dispersion_score"]
+    ent_th = state.min_entropy_threshold
+    disp_th = state.dispersion_threshold
+
+    if record["passed"]:
+        return (
+            f"Approved: min-entropy ({min_ent:.2f} >= {ent_th:.2f} bits/B) and "
+            f"KMeans window dispersion ({disp:.1f} >= {disp_th:.1f}) both clear the security gate."
+        )
+
+    failures = []
+    if not passes_ent:
+        failures.append(f"min-entropy is too low ({min_ent:.2f} < {ent_th:.2f} bits/B)")
+    if not passes_disp:
+        failures.append(f"KMeans window dispersion collapsed ({disp:.1f} < {disp_th:.1f})")
+    return "Blocked: " + " and ".join(failures) + "."
 
 
 @app.post("/api/analyze")
@@ -283,15 +333,29 @@ def get_analysis_data():
         return {"has_data": False}
 
     charts: Dict[str, Any] = {}
+    enriched: List[Dict[str, Any]] = []
+
     for r in state.analyses:
         name = r["source"]
-        data = state.harvested.get(name)
-        if data:
-            byte_vals = np.frombuffer(data, dtype=np.uint8)
+        raw_bytes = state.harvested.get(name, b"")
+        passes_ent = bool(r["min_entropy"] >= state.min_entropy_threshold)
+        passes_disp = bool(r["dispersion_score"] >= state.dispersion_threshold)
+
+        item = dict(r)
+        item["is_simulated"] = name in state.simulated
+        item["sha256"] = hashlib.sha256(raw_bytes).hexdigest() if raw_bytes else ""
+        item["num_windows"] = max(1, len(raw_bytes) // analyzer.WINDOW_SIZE) if raw_bytes else 0
+        item["passes_entropy"] = passes_ent
+        item["passes_dispersion"] = passes_disp
+        item["reason"] = _build_verdict_reason(r, passes_ent, passes_disp)
+        enriched.append(item)
+
+        if raw_bytes:
+            byte_vals = np.frombuffer(raw_bytes, dtype=np.uint8)
             hist_counts, bin_edges = np.histogram(byte_vals, bins=32, range=(0, 256))
             bin_labels = [f"{int(bin_edges[i])}–{int(bin_edges[i+1]-1)}" for i in range(len(hist_counts))]
 
-            features, labels, centres = analyzer.cluster_windows(data)
+            features, labels, centres = analyzer.cluster_windows(raw_bytes)
             charts[name] = {
                 "hist_counts": hist_counts.tolist(),
                 "hist_labels": bin_labels,
@@ -309,8 +373,8 @@ def get_analysis_data():
 
     return {
         "has_data": True,
-        "analyses": state.analyses,
-        "passing": list(state.passing),
+        "analyses": enriched,
+        "passing": list(state.passing.keys()),
         "min_entropy_threshold": state.min_entropy_threshold,
         "dispersion_threshold": state.dispersion_threshold,
         "charts": charts,
@@ -320,40 +384,40 @@ def get_analysis_data():
 @app.post("/api/derive")
 def derive_keys():
     if not state.passing:
-        raise HTTPException(status_code=400, detail="Cannot derive keys: No source passed the quality gate.")
+        raise HTTPException(
+            status_code=400,
+            detail="Key derivation is locked: no entropy source passed the Security Gate.",
+        )
 
-    passing_dict = {name: state.harvested[name] for name in state.passing}
-    vault = keyderive.derive_keys_and_streams(passing_dict)
+    vault = keyderive.derive_keys_and_streams(state.passing)
     state.vault = vault
 
-    # Run NIST tests
     nist = nist_tests.compare_raw_vs_hkdf(vault["raw_nist_stream"], vault["hkdf_nist_stream"])
     state.nist_rows = nist
 
-    return {
-        "success": True,
-        "passing_sources": vault["passing_source_names"],
-        "ikm_size_bytes": len(vault["ikm"]),
-        "ikm_size_bits": len(vault["ikm"]) * 8,
-        "salt_hex": vault["salt_hex"],
-        "aes_key_hex": vault["aes_key_hex"],
-        "ecdsa_private_key_hex": vault["ecdsa_private_key_hex"],
-        "ecdsa_public_key_hex": vault["ecdsa_public_key_hex"],
-        "signature_nonce_128_hex": vault["signature_nonce_128_hex"],
-        "gcm_nonce_96_hex": vault["gcm_nonce_96_hex"],
-        "gcm_ciphertext_hex": vault["gcm_ciphertext_hex"],
-        "gcm_decrypted_text": vault["gcm_decrypted_text"],
-        "gcm_verified": vault["gcm_verified"],
-        "nist_rows": nist,
-    }
+    return get_vault_data()
 
 
 @app.get("/api/vault-data")
 def get_vault_data():
+    available_passing = list(state.passing.keys())
+    blocked_sources = [r["source"] for r in state.analyses if not r["passed"]]
+    available_ikm_bytes = sum(len(b) for b in state.passing.values())
+
+    base_gate = {
+        "has_analyses": bool(state.analyses),
+        "available_passing_sources": available_passing,
+        "blocked_sources": blocked_sources,
+        "available_ikm_bytes": available_ikm_bytes,
+    }
+
     if state.vault is None:
-        return {"has_vault": False}
+        return {"has_vault": False, **base_gate}
+
     return {
+        "success": True,
         "has_vault": True,
+        **base_gate,
         "passing_sources": state.vault["passing_source_names"],
         "ikm_size_bytes": len(state.vault["ikm"]),
         "ikm_size_bits": len(state.vault["ikm"]) * 8,
@@ -370,12 +434,88 @@ def get_vault_data():
     }
 
 
+@app.post("/api/verify-gcm")
+def verify_custom_gcm(req: VerifyGcmRequest):
+    if state.vault is None:
+        raise HTTPException(status_code=400, detail="Derive keys first before testing AES-GCM encryption.")
+    if not req.plaintext:
+        raise HTTPException(status_code=400, detail="Enter a non-empty test message.")
+
+    plaintext_bytes = req.plaintext.encode("utf-8")
+    nonce = os.urandom(12)
+    aesgcm = AESGCM(state.vault["aes_key"])
+    ciphertext = aesgcm.encrypt(nonce, plaintext_bytes, None)
+    decrypted = aesgcm.decrypt(nonce, ciphertext, None)
+
+    return {
+        "success": True,
+        "gcm_nonce_96_hex": nonce.hex(),
+        "gcm_ciphertext_hex": ciphertext.hex(),
+        "gcm_decrypted_text": decrypted.decode("utf-8", errors="replace"),
+        "gcm_verified": bool(decrypted == plaintext_bytes),
+    }
+
+
 @app.post("/api/exploit")
 def run_exploit():
     conditioned_key = state.vault["aes_key"] if state.vault else None
     result = attack.run_low_entropy_exploit(conditioned_aes_key=conditioned_key)
     state.exploit = result
+    state.exploit_phase = "done"
+    state.exploit_done = attack.SEARCH_SPACE
+    state.exploit_used_vault_key = state.vault is not None
     return {"success": True, "result": result}
+
+
+@app.post("/api/exploit/start")
+def start_exploit():
+    with _exploit_lock:
+        if state.exploit_running:
+            return {"success": True, "running": True}
+        state.exploit_running = True
+        state.exploit_phase = "weak"
+        state.exploit_done = 0
+        state.exploit_total = attack.SEARCH_SPACE
+        state.exploit_used_vault_key = state.vault is not None
+        state.exploit_error = None
+        conditioned_key = state.vault["aes_key"] if state.vault else None
+
+    def _worker() -> None:
+        try:
+            def _cb(phase: str, done: int, total: int) -> None:
+                state.exploit_phase = phase
+                state.exploit_done = done
+                state.exploit_total = total
+
+            res = attack.run_low_entropy_exploit(
+                conditioned_aes_key=conditioned_key,
+                progress_cb=_cb,
+            )
+            state.exploit = res
+            state.exploit_phase = "done"
+            state.exploit_done = attack.SEARCH_SPACE
+        except Exception as exc:
+            state.exploit_error = str(exc)
+            state.exploit_phase = "error"
+        finally:
+            state.exploit_running = False
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return {"success": True, "running": True}
+
+
+@app.get("/api/exploit/status")
+def exploit_status():
+    return {
+        "running": state.exploit_running,
+        "phase": state.exploit_phase,
+        "done": state.exploit_done,
+        "total": state.exploit_total,
+        "used_vault_key": state.exploit_used_vault_key,
+        "has_vault": state.vault is not None,
+        "error": state.exploit_error,
+        "result": state.exploit,
+    }
 
 
 @app.post("/api/save-vault")
@@ -383,13 +523,13 @@ def save_vault(req: SaveVaultRequest):
     if state.vault is None:
         raise HTTPException(status_code=400, detail="No keys to save. Derive keys first.")
 
-    temp_path = os.path.join(tempfile.gettempdir(), req.filename)
+    temp_path = os.path.join(tempfile.gettempdir(), req.filename or "keys.evault")
     vault_store.save_vault(temp_path, req.passphrase, state.vault)
     with open(temp_path, "rb") as f:
         file_bytes = f.read()
 
     b64_content = base64.b64encode(file_bytes).decode("utf-8")
-    return {"success": True, "filename": req.filename, "file_b64": b64_content}
+    return {"success": True, "filename": req.filename or "keys.evault", "file_b64": b64_content}
 
 
 @app.post("/api/open-vault")
@@ -409,15 +549,22 @@ def open_vault(req: OpenVaultRequest):
 @app.get("/api/export-pem")
 def export_pem():
     if state.vault is None:
-        raise HTTPException(status_code=400, detail="No vault available.")
+        raise HTTPException(status_code=400, detail="Derive cryptographic keys first before exporting the public key.")
     pem_bytes = vault_store.public_key_pem(state.vault["ecdsa_public_key_hex"])
-    return Response(content=pem_bytes, media_type="application/x-pem-file", headers={"Content-Disposition": "attachment; filename=public_key.pem"})
+    return Response(
+        content=pem_bytes,
+        media_type="application/x-pem-file",
+        headers={"Content-Disposition": "attachment; filename=public_key.pem"},
+    )
 
 
 @app.get("/api/export-report")
 def export_session_report():
     if not state.analyses:
-        raise HTTPException(status_code=400, detail="No analysis data available.")
+        raise HTTPException(
+            status_code=400,
+            detail="Capture and analyze entropy first before exporting a session report.",
+        )
     text = report.build_report(
         analyses=state.analyses,
         min_entropy_threshold=state.min_entropy_threshold,
@@ -428,10 +575,13 @@ def export_session_report():
         nist_rows=state.nist_rows,
         exploit=state.exploit,
     )
-    return Response(content=text, media_type="text/markdown", headers={"Content-Disposition": "attachment; filename=entropy_session_report.md"})
+    return Response(
+        content=text,
+        media_type="text/markdown",
+        headers={"Content-Disposition": "attachment; filename=entropy_session_report.md"},
+    )
 
 
-# Mount static assets directory and serve index.html
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 if os.path.isdir(STATIC_DIR):
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -443,4 +593,3 @@ def get_root():
     if os.path.exists(index_file):
         return FileResponse(index_file)
     return HTMLResponse("<h2>FLUXORA Web Server Running</h2><p>Static index.html not found.</p>")
-

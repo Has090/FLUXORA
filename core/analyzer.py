@@ -12,7 +12,7 @@ from sklearn.cluster import KMeans
 from sklearn.exceptions import ConvergenceWarning
 
 # Editable gate thresholds for tuning on good vs. covered/silent captures
-MIN_ENTROPY_THRESHOLD = 5.5   # Minimum min-entropy in bits per byte (out of 8.0)
+MIN_ENTROPY_THRESHOLD = 4.5   # Minimum min-entropy in bits per byte (out of 8.0)
 DISPERSION_THRESHOLD = 50.0   # Minimum KMeans (k=2) average distance from cluster centres
 WINDOW_SIZE = 64              # Fixed window size in bytes
 

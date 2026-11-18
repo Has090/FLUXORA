@@ -1,4 +1,4 @@
-"""Tab 1 - Sensor Ingestion & Pre-Processing (real webcam, microphone and timing jitter)."""
+"""Tab 1 - Sensor Ingestion & Pre-Processing (real webcam and microphone)."""
 
 from typing import Any, Dict, List, Optional, Set
 
@@ -37,7 +37,7 @@ class SourceResultCard(Card):
         header.setSpacing(10)
 
         # Icon based on source
-        icon = "📷" if "Camera" in name else ("🎙️" if "Microphone" in name else "⏱️")
+        icon = "📷" if "Camera" in name else "🎙️"
         icon_lbl = QLabel(icon)
         icon_lbl.setObjectName("h2")
         header.addWidget(icon_lbl)
@@ -181,19 +181,6 @@ class HarvestTab(QWidget):
 
         left_card.body.addWidget(tile_mic)
 
-        # --- Source 3: Timing Jitter ---
-        tile_timing = Tile()
-        self.cb_timing = QCheckBox("⏱️  CPU Timing Jitter (Nanosecond Clock Drift)")
-        self.cb_timing.setChecked(True)
-        tile_timing.layout.addWidget(self.cb_timing)
-
-        timing_desc = QLabel("Measures thread scheduling and instruction execution jitter via high-resolution counters.")
-        timing_desc.setObjectName("caption")
-        timing_desc.setWordWrap(True)
-        tile_timing.layout.addWidget(timing_desc)
-
-        left_card.body.addWidget(tile_timing)
-
         # --- Security Gate Demo Simulators ---
         tile_demo = Tile()
         demo_head = QHBoxLayout()
@@ -293,11 +280,17 @@ class HarvestTab(QWidget):
             return
 
         devices = ingestion.list_input_devices()
-        self.combo_mic.addItem("Default System Input", None)
+        if not devices:
+            self.combo_mic.addItem("(no enabled microphone)", None)
+            self.combo_mic.setEnabled(False)
+            self.cb_mic.setChecked(False)
+            self.mic_status.setText("No enabled microphone detected.")
+            return
+
         for index, name in devices:
-            self.combo_mic.addItem(f"{name}  [#{index}]", index)
+            self.combo_mic.addItem(name, index)
         self.combo_mic.setEnabled(True)
-        self.mic_status.setText(f"{len(devices)} audio device(s) detected." if devices else "No microphone detected.")
+        self.mic_status.setText(f"{len(devices)} enabled microphone(s) detected.")
 
     def _test_camera(self) -> None:
         index = self.spin_camera.value()
@@ -331,8 +324,7 @@ class HarvestTab(QWidget):
     def _capture(self) -> None:
         use_camera = self.cb_camera.isChecked()
         use_mic = self.cb_mic.isChecked()
-        use_timing = self.cb_timing.isChecked()
-        if not (use_camera or use_mic or use_timing):
+        if not (use_camera or use_mic):
             self.status.set("warn", "Select at least one entropy source to capture.")
             return
 
@@ -375,13 +367,6 @@ class HarvestTab(QWidget):
                         )
                     except Exception as exc:
                         errors.append(f"Microphone: {exc}")
-
-            if use_timing:
-                progress("Measuring CPU clock jitter…", 0, 0)
-                try:
-                    data["Timing Jitter"] = ingestion.capture_timing_jitter(num_bytes=num_bytes)
-                except Exception as exc:
-                    errors.append(f"Timing jitter: {exc}")
 
             return {"data": data, "simulated": simulated, "errors": errors, "preview": preview.get("frame")}
 

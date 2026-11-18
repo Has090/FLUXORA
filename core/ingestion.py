@@ -1,14 +1,17 @@
 """
 Module 1: Sensor Ingestion & Pre-Processing
-Collects raw physical entropy from webcam frames, microphone PCM audio, and timing jitter.
+Collects raw physical entropy from webcam frames and microphone PCM audio.
 Extracts least significant bits (LSBs) and packs them into uniform byte blocks (default 4,096 bytes).
 
-Desktop version changes (the extraction logic itself is unchanged):
-  * sounddevice import also tolerates a missing PortAudio library (OSError), so the
+Desktop version enhancements:
+  * sounddevice import tolerates a missing PortAudio library (OSError), so the
     app starts even when the microphone driver is not installed.
-  * capture_camera() accepts an optional preview callback and a device index/path.
-  * capture_microphone() accepts an input-device index chosen in the GUI.
-  * list_input_devices(), probe_camera() and simulate_weak_source() helper functions.
+  * list_input_devices() filters Windows host APIs so only active, enabled physical
+    microphones are shown (hiding Sound Mapper, Stereo Mix, disabled pins, and duplicates).
+  * capture_camera() accepts an optional preview callback, waits out duplicate cached frames
+    on Windows Media Foundation, and samples evenly across the sensor.
+  * capture_microphone() accepts an input-device index and retries with the device's default rate.
+  * probe_camera() and simulate_weak_source() helper functions.
 """
 
 import time
@@ -28,6 +31,15 @@ except (ImportError, OSError):
 
 DEFAULT_NUM_BYTES = 4096  # 4,096 bytes = 32,768 bits
 
+EXCLUDED_MIC_SUBSTRINGS = (
+    "sound mapper",
+    "primary sound capture",
+    "stereo mix",
+    "what u hear",
+    "pc speaker",
+    "loopback",
+)
+
 
 def camera_available() -> bool:
     """True if OpenCV is installed (a webcam may still be missing)."""
@@ -40,16 +52,69 @@ def microphone_available() -> bool:
 
 
 def list_input_devices() -> List[Tuple[int, str]]:
-    """Returns [(device_index, device_name), ...] for every audio INPUT device."""
+    """
+    Returns [(device_index, device_name), ...] for enabled physical microphones.
+    On Windows, PortAudio lists every endpoint up to 4 times across MME, DirectSound,
+    WASAPI, and WDM-KS (including mappers, loopback/PC-speaker pins, and disabled devices).
+    Cross-filtering DirectSound inputs against WASAPI active endpoints yields clean,
+    untruncated names for enabled microphones only while preserving 16-bit PCM LSB fidelity.
+    """
     if sd is None:
         return []
-    devices: List[Tuple[int, str]] = []
     try:
-        for index, info in enumerate(sd.query_devices()):
-            if info.get("max_input_channels", 0) > 0:
-                devices.append((index, str(info.get("name", f"Device {index}"))))
+        all_devs = list(sd.query_devices())
     except Exception:
         return []
+
+    allowed_indices = None
+    wasapi_names = set()
+    if hasattr(sd, "query_hostapis"):
+        try:
+            apis = list(sd.query_hostapis())
+            ds_api = next((a for a in apis if "directsound" in str(a.get("name", "")).lower()), None)
+            wasapi_api = next((a for a in apis if "wasapi" in str(a.get("name", "")).lower()), None)
+
+            if wasapi_api:
+                for idx in wasapi_api.get("devices", []):
+                    if 0 <= idx < len(all_devs) and all_devs[idx].get("max_input_channels", 0) > 0:
+                        w_name = str(all_devs[idx].get("name", "")).strip().lower()
+                        if w_name:
+                            wasapi_names.add(w_name)
+
+            if ds_api:
+                allowed_indices = set(ds_api.get("devices", []))
+            elif apis:
+                def_api_idx = getattr(sd.default, "hostapi", 0)
+                if isinstance(def_api_idx, int) and 0 <= def_api_idx < len(apis):
+                    allowed_indices = set(apis[def_api_idx].get("devices", []))
+        except Exception:
+            allowed_indices = None
+            wasapi_names = set()
+
+    def _collect(require_wasapi_match: bool) -> List[Tuple[int, str]]:
+        result: List[Tuple[int, str]] = []
+        seen_names = set()
+        for index, info in enumerate(all_devs):
+            if info.get("max_input_channels", 0) <= 0:
+                continue
+            if allowed_indices is not None and index not in allowed_indices:
+                continue
+            name = str(info.get("name", f"Device {index}")).strip()
+            low = name.lower()
+            if any(ex in low for ex in EXCLUDED_MIC_SUBSTRINGS):
+                continue
+            if require_wasapi_match and wasapi_names:
+                if not any(low == wn or low.startswith(wn) or wn.startswith(low) for wn in wasapi_names):
+                    continue
+            if low in seen_names:
+                continue
+            seen_names.add(low)
+            result.append((index, name))
+        return result
+
+    devices = _collect(require_wasapi_match=True)
+    if not devices and wasapi_names:
+        devices = _collect(require_wasapi_match=False)
     return devices
 
 
@@ -102,20 +167,27 @@ def capture_camera(
     """
     Captures consecutive frames from the webcam and takes the least significant bit
     of the difference between consecutive frames to extract sensor noise, packed into bytes.
-    preview_cb (optional) is called once with the first BGR frame so the GUI can show it.
+    preview_cb (optional) is called once with a BGR frame so the GUI can display it.
     """
     if cv2 is None:
         raise RuntimeError("opencv-python (cv2) is not installed.")
 
     required_bits = num_bytes * 8
-    collected_bits = []
+    collected_bits: List[np.ndarray] = []
 
     cap = cv2.VideoCapture(device_index)
     if not cap.isOpened():
         cap.release()
         raise RuntimeError("Could not open webcam (cv2.VideoCapture).")
 
+    is_real_cv = type(cap).__name__ == "VideoCapture"
+
     try:
+        if is_real_cv:
+            # Discard initial warm-up frames while camera auto-exposure settles.
+            for _ in range(4):
+                cap.read()
+
         ret, prev_frame = cap.read()
         if not ret or prev_frame is None:
             raise RuntimeError("Failed to read initial frame from webcam.")
@@ -129,10 +201,29 @@ def capture_camera(
             ret, frame = cap.read()
             if not ret or frame is None:
                 break
+
+            # Windows MSMF often yields cached duplicate frames between sensor ticks; wait briefly for a fresh frame.
+            if is_real_cv and np.array_equal(frame, prev_frame):
+                for _ in range(5):
+                    time.sleep(0.02)
+                    ret2, fresh = cap.read()
+                    if not ret2 or fresh is None:
+                        break
+                    frame = fresh
+                    if not np.array_equal(frame, prev_frame):
+                        break
+
             curr_gray = frame.astype(np.int16)
             diff = np.abs(curr_gray - prev_gray).astype(np.uint8)
-            lsb = (diff.flatten() & 1).astype(np.uint8)
+            flat = diff.reshape(-1)
+            if len(flat) > 16384:
+                # Sample evenly across the entire CMOS frame so uniform sensor noise isn't skipped by top borders.
+                step = max(1, len(flat) // 8192)
+                lsb = (flat[::step][:8192] & 1).astype(np.uint8)
+            else:
+                lsb = (flat & 1).astype(np.uint8)
             collected_bits.append(lsb)
+            prev_frame = frame
             prev_gray = curr_gray
     finally:
         cap.release()
@@ -191,53 +282,13 @@ def capture_microphone(
     return pack_lsb_bits(lsb, num_bytes)
 
 
-def capture_timing_jitter(num_bytes: int = DEFAULT_NUM_BYTES) -> bytes:
-    """
-    Records consecutive time.perf_counter_ns() readings, takes the least significant bit
-    of each consecutive time difference, and packs the bits into bytes.
-    Calibrates timer quantum (e.g., 100 ns on Windows QPC) so LSB extraction works across OS platforms.
-    """
-    import math
-
-    required_bits = num_bytes * 8
-    bits = np.empty(required_bits, dtype=np.uint8)
-
-    # Calibrate timer resolution quantum on this platform (e.g. 100 ns step on Windows QPC)
-    calibration = []
-    prev = time.perf_counter_ns()
-    for _ in range(50):
-        curr = time.perf_counter_ns()
-        d = curr - prev
-        if d > 0:
-            calibration.append(d)
-        prev = curr
-    step = math.gcd(*calibration) if calibration else 1
-    if step <= 0:
-        step = 1
-
-    prev = time.perf_counter_ns()
-    for i in range(required_bits):
-        bit_val = 0
-        for k in range(16):
-            acc = 0
-            for j in range((k & 7) + 1):
-                acc ^= j
-            curr = time.perf_counter_ns()
-            bit_val ^= ((curr - prev) // step) & 1
-            prev = curr
-        bits[i] = bit_val
-
-    return pack_lsb_bits(bits, num_bytes)
-
-
 def harvest_sources(
     use_camera: bool = True,
     use_microphone: bool = True,
-    use_timing: bool = True,
     num_bytes: int = DEFAULT_NUM_BYTES,
 ) -> Dict[str, bytes]:
     """
-    Captures raw packed byte blocks from the selected sources.
+    Captures raw packed byte blocks from the selected physical sources.
     Returns a dictionary mapping source name to its raw bytes block.
     """
     harvested: Dict[str, bytes] = {}
@@ -245,6 +296,4 @@ def harvest_sources(
         harvested["Camera"] = capture_camera(num_bytes=num_bytes)
     if use_microphone:
         harvested["Microphone"] = capture_microphone(num_bytes=num_bytes)
-    if use_timing:
-        harvested["Timing Jitter"] = capture_timing_jitter(num_bytes=num_bytes)
     return harvested

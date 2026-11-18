@@ -234,7 +234,7 @@ class MainWindow(QMainWindow):
             f"About {APP_TITLE}",
             f"<h3>{APP_TITLE}</h3>"
             "<p>Entropy Quality Assessment & Key Generation Tool.</p>"
-            "<p>Harvests physical hardware noise (webcam, microphone, timing jitter), verifies entropy "
+            "<p>Harvests physical hardware noise (webcam and microphone), verifies entropy "
             "quality using statistical formulas and KMeans clustering <i>before</i> hashing, derives "
             "cryptographic keys with RFC 5869 HKDF-SHA256, and demonstrates 2<sup>20</sup> brute-force "
             "vulnerability when unverified entropy is used.</p>",

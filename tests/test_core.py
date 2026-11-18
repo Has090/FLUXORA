@@ -46,11 +46,12 @@ class FakeCV:
 
 class FakeSD:
     last_device = "unset"
+    _rng = np.random.default_rng(3)
 
     @staticmethod
     def rec(frames, samplerate, channels, dtype, device=None):
         FakeSD.last_device = device
-        return np.random.default_rng(3).integers(-2000, 2000, (frames, 1), dtype=np.int16)
+        return FakeSD._rng.integers(-2000, 2000, (frames, 1), dtype=np.int16)
 
     @staticmethod
     def wait():
@@ -70,8 +71,59 @@ def test_pack_lsb_bits_gives_exact_length():
     assert len(ingestion.pack_lsb_bits(np.ones(10**6, dtype=np.uint8), 4096)) == 4096
 
 
-def test_timing_jitter_returns_block():
-    assert len(ingestion.capture_timing_jitter(512)) == 512
+def test_list_input_devices_filters_disabled_and_virtual_devices(monkeypatch):
+    class WindowsHostSD:
+        default = type("D", (), {"hostapi": 0})()
+
+        @staticmethod
+        def query_hostapis():
+            return [
+                {"name": "MME", "devices": [0, 1]},
+                {"name": "Windows DirectSound", "devices": [2, 3, 4]},
+                {"name": "Windows WASAPI", "devices": [5]},
+                {"name": "Windows WDM-KS", "devices": [6, 7]},
+            ]
+
+        @staticmethod
+        def query_devices():
+            return [
+                {"name": "Microsoft Sound Mapper - Input", "max_input_channels": 2},
+                {"name": "Realtek Mic (truncated", "max_input_channels": 2},
+                {"name": "Primary Sound Capture Driver", "max_input_channels": 2},
+                {"name": "Realtek Mic (High Definition Audio)", "max_input_channels": 2},
+                {"name": "Disabled USB Headset Mic", "max_input_channels": 2},
+                {"name": "Realtek Mic (High Definition Audio)", "max_input_channels": 2},
+                {"name": "PC Speaker (Realtek Loopback)", "max_input_channels": 2},
+                {"name": "Stereo Mix (Realtek)", "max_input_channels": 2},
+            ]
+
+    monkeypatch.setattr(ingestion, "sd", WindowsHostSD)
+    assert ingestion.list_input_devices() == [(3, "Realtek Mic (High Definition Audio)")]
+
+
+def test_live_harvester_streams_camera_and_mic(monkeypatch):
+    import time
+    from core.harvester import LiveEntropyHarvester
+
+    monkeypatch.setattr(ingestion, "cv2", FakeCV)
+    monkeypatch.setattr(ingestion, "sd", FakeSD)
+    FakeCap.static = False
+    FakeSD._rng = np.random.default_rng(3)
+
+    harvester = LiveEntropyHarvester()
+    assert harvester.start(use_camera=True, camera_index=0, sim_camera=False, use_mic=True, sim_mic=False)
+    time.sleep(0.35)
+    tel = harvester.get_telemetry()
+    assert tel["is_running"] is True
+    assert tel["total_bytes"] > 0
+    assert len(tel["pool_hash"]) == 64
+    if tel["camera_preview"] is not None:
+        assert not tel["camera_preview"].startswith("data:")
+
+    session = harvester.stop()
+    assert set(session.keys()) == {"Webcam Video", "Microphone Audio"}
+    results, passing = analyzer.analyze_all_sources(session)
+    assert len(results) == 2 and len(passing) == 2
 
 
 def test_camera_capture_with_fake_webcam(monkeypatch):
@@ -250,7 +302,7 @@ def test_public_key_pem_is_valid(vault):
 def test_report_has_results_but_no_secret_keys(vault):
     results, _ = analyzer.analyze_all_sources({"a": good_block(1), "Camera": bytes(4096)})
     nist_rows = nist_tests.compare_raw_vs_hkdf(vault["raw_nist_stream"], vault["hkdf_nist_stream"])
-    text = report.build_report(results, 5.5, 50.0, 64, ["Camera"], vault, nist_rows, None)
+    text = report.build_report(results, 4.5, 50.0, 64, ["Camera"], vault, nist_rows, None)
     assert "Camera (SIMULATED)" in text and "BLOCKED" in text and "PASS" in text
     assert vault["ecdsa_public_key_hex"] in text
     assert vault["aes_key_hex"] not in text and vault["ecdsa_private_key_hex"] not in text
