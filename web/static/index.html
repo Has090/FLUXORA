@@ -493,14 +493,52 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-bold text-slate-900">Security Gatekeeper Thresholds</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Every source must clear BOTH thresholds <b>before</b> entering HKDF key derivation. Weak or constant streams are blocked automatically.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Every source must clear the quality gate <b>before</b> entering HKDF key derivation. Weak or constant streams are blocked automatically.</p>
           </div>
           <div class="flex items-center space-x-2">
             <button onclick="applyThresholds()" class="px-4 py-2 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-xs transition">
-              Apply Thresholds
+              Apply Settings
             </button>
             <button onclick="resetThresholds()" class="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl transition">
               Reset Defaults
+            </button>
+          </div>
+        </div>
+
+        <!-- Method Selector Option 5 (Default) vs Option 1 -->
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Quality Gate Algorithm</span>
+              <p class="text-[11px] text-slate-500">Option 5 (NIST SP 800-90B) is the active default. You can switch to Option 1 (Isolation Forest) at any time.</p>
+            </div>
+            <span id="badge-active-method" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 self-start sm:self-center">
+              Option 5: NIST SP 800-90B (Default)
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button type="button" id="btn-select-nist" onclick="selectGateMethod('nist_800_90b')" class="flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-brand-500 shadow-xs">
+              <div class="w-4 h-4 mt-0.5 rounded-full border-2 border-brand-600 flex items-center justify-center shrink-0">
+                <div id="dot-select-nist" class="w-2 h-2 rounded-full bg-brand-600"></div>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                  Option 5: NIST SP 800-90B Health Tests
+                  <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700">DEFAULT</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Continuous Repetition Count (RCT) &amp; Adaptive Proportion (APT) tests.</p>
+              </div>
+            </button>
+            <button type="button" id="btn-select-iso" onclick="selectGateMethod('isolation_forest')" class="flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-slate-300">
+              <div class="w-4 h-4 mt-0.5 rounded-full border-2 border-slate-400 flex items-center justify-center shrink-0">
+                <div id="dot-select-iso" class="w-2 h-2 rounded-full bg-transparent"></div>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-slate-900">
+                  Option 1: Isolation Forest Anomaly Detection
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Unsupervised ML window inlier gating across mean, variance, &amp; autocorr.</p>
+              </div>
             </button>
           </div>
         </div>
@@ -566,7 +604,7 @@
                 <th class="py-3 px-3 text-right">Window Mean</th>
                 <th class="py-3 px-3 text-right">Window Var</th>
                 <th class="py-3 px-3 text-right">Lag-1 Autocorr</th>
-                <th class="py-3 px-3 text-right">KMeans Dispersion</th>
+                <th id="th-gate-metric" class="py-3 px-3 text-right">Gate Health / Inliers</th>
                 <th class="py-3 px-4 text-center">Gate Verdict</th>
               </tr>
             </thead>
@@ -1523,6 +1561,41 @@
     }
 
     // --- TAB 2: ANALYZE ---
+    function updateMethodUI(method) {
+      const btnNist = document.getElementById('btn-select-nist');
+      const dotNist = document.getElementById('dot-select-nist');
+      const btnIso = document.getElementById('btn-select-iso');
+      const dotIso = document.getElementById('dot-select-iso');
+      const badge = document.getElementById('badge-active-method');
+      const thMetric = document.getElementById('th-gate-metric');
+
+      if (!btnNist || !btnIso) return;
+
+      if (method === 'isolation_forest') {
+        btnNist.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-slate-300";
+        dotNist.className = "w-2 h-2 rounded-full bg-transparent";
+        btnIso.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-brand-500 shadow-xs";
+        dotIso.className = "w-2 h-2 rounded-full bg-brand-600";
+        badge.className = "px-2.5 py-1 text-xs font-bold rounded-lg bg-blue-100 text-blue-800 border border-blue-200 self-start sm:self-center";
+        badge.textContent = "Option 1: Isolation Forest Active";
+        if (thMetric) thMetric.textContent = "Inlier Ratio (≥85%)";
+      } else {
+        btnNist.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-brand-500 shadow-xs";
+        dotNist.className = "w-2 h-2 rounded-full bg-brand-600";
+        btnIso.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-slate-300";
+        dotIso.className = "w-2 h-2 rounded-full bg-transparent";
+        badge.className = "px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 self-start sm:self-center";
+        badge.textContent = "Option 5: NIST SP 800-90B (Default)";
+        if (thMetric) thMetric.textContent = "NIST Health (RCT/APT)";
+      }
+    }
+
+    async function selectGateMethod(method) {
+      appState.analysisMethod = method;
+      updateMethodUI(method);
+      await applyThresholds();
+    }
+
     function updateThresholdLabel(type) {
       if (type === 'min-entropy') {
         const val = parseFloat(document.getElementById('slider-min-entropy').value).toFixed(2);
@@ -1536,15 +1609,16 @@
     async function applyThresholds() {
       const minEnt = parseFloat(document.getElementById('slider-min-entropy').value);
       const disp = parseFloat(document.getElementById('slider-dispersion').value);
+      const method = appState.analysisMethod || 'nist_800_90b';
       try {
         const res = await fetch('/api/analyze', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ min_entropy: minEnt, dispersion: disp })
+          body: JSON.stringify({ min_entropy: minEnt, dispersion: disp, method: method })
         });
         const data = await res.json();
         renderAnalysis(data);
-        showToast("Security Gate thresholds re-evaluated.", "info");
+        showToast(`Security Gate updated (${method === 'isolation_forest' ? 'Option 1: Isolation Forest' : 'Option 5: NIST SP 800-90B'}).`, "info");
       } catch (e) {
         showToast(e.message, "error");
       }
@@ -1553,6 +1627,8 @@
     function resetThresholds() {
       document.getElementById('slider-min-entropy').value = 4.5;
       document.getElementById('slider-dispersion').value = 50.0;
+      appState.analysisMethod = 'nist_800_90b';
+      updateMethodUI('nist_800_90b');
       updateThresholdLabel('min-entropy');
       updateThresholdLabel('dispersion');
       applyThresholds();
@@ -1571,6 +1647,8 @@
     function renderAnalysis(data) {
       if (!data.has_data) return;
       appState.analysisData = data;
+      appState.analysisMethod = data.analysis_method || 'nist_800_90b';
+      updateMethodUI(appState.analysisMethod);
 
       const badgeAnalyze = document.getElementById('badge-analyze');
       badgeAnalyze.textContent = `${data.passing.length}/${data.analyses.length}`;
@@ -1589,7 +1667,7 @@
         pill.className = "px-3 py-1 text-xs font-bold rounded-full bg-red-100 text-red-800 border border-red-200";
         pill.innerHTML = `&times; All Sources Blocked`;
         banner.className = "flex items-center space-x-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-medium";
-        bannerText.innerHTML = `<b>Security Gate Blocked All Sources:</b> Key derivation in Step 3 is locked because no source cleared both thresholds.`;
+        bannerText.innerHTML = `<b>Security Gate Blocked All Sources:</b> Key derivation in Step 3 is locked because no source cleared the active quality gate.`;
       }
 
       // Render Visual Diagnostic Cards
@@ -1600,6 +1678,7 @@
       const entThresh = data.min_entropy_threshold;
       const dispThresh = data.dispersion_threshold;
       const dispScaleMax = Math.max(300, dispThresh * 2);
+      const activeMethod = data.analysis_method || 'nist_800_90b';
 
       const tbody = document.getElementById('analyze-table-body');
       tbody.innerHTML = '';
@@ -1611,8 +1690,71 @@
         const isPass = a.passed;
         const entPct = Math.min(100, Math.max(0, (a.min_entropy / 8.0) * 100));
         const entMarkPct = Math.min(98, Math.max(2, (entThresh / 8.0) * 100));
-        const dispPct = Math.min(100, Math.max(0, (a.dispersion_score / dispScaleMax) * 100));
-        const dispMarkPct = Math.min(98, Math.max(2, (dispThresh / dispScaleMax) * 100));
+
+        let methodMetricsHtml = '';
+        if (activeMethod === 'isolation_forest' && a.isolation_forest) {
+          const inlierPct = Math.min(100, Math.max(0, a.isolation_forest.inlier_score));
+          methodMetricsHtml = `
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-slate-600 font-medium">Isolation Forest Inliers (Target &ge; 85.0%)</span>
+                <span class="font-mono font-bold ${a.passes_isolation_forest ? 'text-emerald-700' : 'text-red-700'}">${a.isolation_forest.inlier_score.toFixed(1)}%</span>
+              </div>
+              <div class="relative w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${a.passes_isolation_forest ? 'bg-emerald-500' : 'bg-red-500'}" style="width: ${inlierPct}%"></div>
+                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-900" style="left: 85%" title="Gate Threshold (85%)"></div>
+              </div>
+            </div>
+            <div class="p-2 rounded-lg bg-slate-100/80 text-[10px] flex justify-between">
+              <span class="text-slate-500 font-semibold">Flagged Anomalous Windows:</span>
+              <span class="font-mono font-bold ${a.isolation_forest.num_outliers > 0 ? 'text-amber-700' : 'text-emerald-700'}">
+                ${a.isolation_forest.num_outliers} of ${a.num_windows} windows
+              </span>
+            </div>
+          `;
+        } else if (activeMethod === 'nist_800_90b' && a.nist_health) {
+          const nh = a.nist_health;
+          methodMetricsHtml = `
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-slate-600 font-medium">NIST SP 800-90B Health Score</span>
+                <span class="font-mono font-bold ${a.passes_nist ? 'text-emerald-700' : 'text-red-700'}">${nh.health_score.toFixed(1)}%</span>
+              </div>
+              <div class="relative w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${a.passes_nist ? 'bg-emerald-500' : 'bg-red-500'}" style="width: ${nh.health_score}%"></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <div class="p-2 rounded-lg bg-slate-100/80 text-[10px]">
+                <div class="text-slate-500 font-semibold">Repetition Count (RCT)</div>
+                <div class="font-mono font-bold mt-0.5 ${nh.rct_passed ? 'text-emerald-700' : 'text-red-700'}">
+                  Run: ${nh.rct_max_run} / &lt;${nh.rct_cutoff}
+                </div>
+              </div>
+              <div class="p-2 rounded-lg bg-slate-100/80 text-[10px]">
+                <div class="text-slate-500 font-semibold">Adaptive Proportion (APT)</div>
+                <div class="font-mono font-bold mt-0.5 ${nh.apt_passed ? 'text-emerald-700' : 'text-red-700'}">
+                  Count: ${nh.apt_max_count} / &lt;${nh.apt_cutoff}
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          const dispPct = Math.min(100, Math.max(0, (a.dispersion_score / dispScaleMax) * 100));
+          const dispMarkPct = Math.min(98, Math.max(2, (dispThresh / dispScaleMax) * 100));
+          methodMetricsHtml = `
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-slate-600 font-medium">KMeans Dispersion (Target &ge; ${dispThresh.toFixed(1)})</span>
+                <span class="font-mono font-bold ${a.passes_dispersion ? 'text-emerald-700' : 'text-red-700'}">${a.dispersion_score.toFixed(1)}</span>
+              </div>
+              <div class="relative w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${a.passes_dispersion ? 'bg-emerald-500' : 'bg-red-500'}" style="width: ${dispPct}%"></div>
+                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-900" style="left: ${dispMarkPct}%" title="Gate Threshold"></div>
+              </div>
+            </div>
+          `;
+        }
 
         const card = document.createElement('div');
         card.dataset.sourceCard = a.source;
@@ -1642,17 +1784,8 @@
               </div>
             </div>
 
-            <!-- KMeans Dispersion Progress Bar -->
-            <div class="space-y-1">
-              <div class="flex justify-between">
-                <span class="text-slate-600 font-medium">KMeans Dispersion (Target &ge; ${dispThresh.toFixed(1)})</span>
-                <span class="font-mono font-bold ${a.passes_dispersion ? 'text-emerald-700' : 'text-red-700'}">${a.dispersion_score.toFixed(1)}</span>
-              </div>
-              <div class="relative w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full rounded-full ${a.passes_dispersion ? 'bg-emerald-500' : 'bg-red-500'}" style="width: ${dispPct}%"></div>
-                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-900" style="left: ${dispMarkPct}%" title="Gate Threshold"></div>
-              </div>
-            </div>
+            <!-- Active Method Metrics -->
+            ${methodMetricsHtml}
           </div>
 
           <div class="p-2.5 rounded-xl text-[11px] font-medium ${isPass ? 'bg-emerald-50 text-emerald-900 border border-emerald-100' : 'bg-red-50 text-red-900 border border-red-100'}">
@@ -1662,6 +1795,16 @@
         cardsWrap.appendChild(card);
 
         // Table row
+        let gateCell = '';
+        if (activeMethod === 'isolation_forest' && a.isolation_forest) {
+          gateCell = `<td class="py-3 px-3 text-right font-mono font-bold ${a.passes_isolation_forest ? 'text-slate-800' : 'text-red-600'}">${a.isolation_forest.inlier_score.toFixed(1)}% inliers</td>`;
+        } else if (activeMethod === 'nist_800_90b' && a.nist_health) {
+          const nh = a.nist_health;
+          gateCell = `<td class="py-3 px-3 text-right font-mono font-bold ${a.passes_nist ? 'text-slate-800' : 'text-red-600'}">RCT:${nh.rct_max_run}/${nh.rct_cutoff} | APT:${nh.apt_max_count}/${nh.apt_cutoff}</td>`;
+        } else {
+          gateCell = `<td class="py-3 px-3 text-right font-mono font-bold ${a.passes_dispersion ? 'text-slate-800' : 'text-red-600'}">${a.dispersion_score.toFixed(2)}</td>`;
+        }
+
         const tr = document.createElement('tr');
         tr.className = "hover:bg-slate-50 cursor-pointer transition";
         tr.onclick = () => selectSourceForCharts(a.source);
@@ -1673,7 +1816,7 @@
           <td class="py-3 px-3 text-right font-mono">${a.mean_feature_avg.toFixed(2)}</td>
           <td class="py-3 px-3 text-right font-mono">${a.var_feature_avg.toFixed(2)}</td>
           <td class="py-3 px-3 text-right font-mono">${a.autocorr_feature_avg.toFixed(4)}</td>
-          <td class="py-3 px-3 text-right font-mono font-bold ${a.passes_dispersion ? 'text-slate-800' : 'text-red-600'}">${a.dispersion_score.toFixed(2)}</td>
+          ${gateCell}
           <td class="py-3 px-4 text-center">
             <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${isPass ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
               ${isPass ? '&check; PASS' : '&times; BLOCKED'}
@@ -1759,24 +1902,31 @@
       const c1 = chartInfo.clusters.points.filter(p => p.cluster === 1);
       const centres = chartInfo.clusters.centres;
 
+      const isIso = (appState.analysisMethod === 'isolation_forest');
+      const label0 = isIso ? 'Inlier Windows (Normal Noise)' : 'Cluster 1 Windows';
+      const label1 = isIso ? 'Outlier Windows (Flagged Anomalies)' : 'Cluster 2 Windows';
+      const color0 = isIso ? '#10B981' : '#2563EB';
+      const color1 = isIso ? '#EF4444' : '#F59E0B';
+      const centerLabel = isIso ? 'Feature Centroid' : 'Centroids';
+
       appState.chartInstances.scatter = new Chart(ctxS, {
         type: 'scatter',
         data: {
           datasets: [
             {
-              label: 'Cluster 1 Windows',
+              label: label0,
               data: c0,
-              backgroundColor: '#2563EB',
+              backgroundColor: color0,
               pointRadius: 4,
             },
             {
-              label: 'Cluster 2 Windows',
+              label: label1,
               data: c1,
-              backgroundColor: '#F59E0B',
-              pointRadius: 4,
+              backgroundColor: color1,
+              pointRadius: isIso ? 6 : 4,
             },
             {
-              label: 'KMeans Centroids',
+              label: centerLabel,
               data: centres,
               backgroundColor: '#0F172A',
               borderColor: '#0F172A',

@@ -42,6 +42,7 @@ class BackendState:
         self.camera_lsb_preview_b64: Optional[str] = None
         self.min_entropy_threshold: float = analyzer.MIN_ENTROPY_THRESHOLD
         self.dispersion_threshold: float = analyzer.DISPERSION_THRESHOLD
+        self.analysis_method: str = analyzer.METHOD_NIST_800_90B
         self.analyses: List[Dict[str, Any]] = []
         self.passing: Dict[str, bytes] = {}
         self.vault: Optional[Dict[str, Any]] = None
@@ -72,6 +73,12 @@ class CaptureRequest(BaseModel):
 class ThresholdRequest(BaseModel):
     min_entropy: float
     dispersion: float
+    method: Optional[str] = None
+
+
+def set_default_method(method: str) -> None:
+    if method in (analyzer.METHOD_NIST_800_90B, analyzer.METHOD_ISOLATION_FOREST, analyzer.METHOD_KMEANS):
+        state.analysis_method = method
 
 
 class VerifyGcmRequest(BaseModel):
@@ -289,6 +296,7 @@ def _run_analysis_internal() -> None:
         state.harvested,
         min_entropy_threshold=state.min_entropy_threshold,
         dispersion_threshold=state.dispersion_threshold,
+        method=state.analysis_method,
     )
     old_passing = set(state.vault["passing_source_names"]) if state.vault else None
     state.analyses = analyses
@@ -304,8 +312,22 @@ def _build_verdict_reason(record: Dict[str, Any], passes_ent: bool, passes_disp:
     disp = record["dispersion_score"]
     ent_th = state.min_entropy_threshold
     disp_th = state.dispersion_threshold
+    method = state.analysis_method
 
     if record["passed"]:
+        if method == analyzer.METHOD_NIST_800_90B:
+            nh = record.get("nist_health", {})
+            return (
+                f"Approved: min-entropy ({min_ent:.2f} >= {ent_th:.2f} bits/B) and "
+                f"NIST SP 800-90B health tests (RCT run {nh.get('rct_max_run')}/{nh.get('rct_cutoff')}, "
+                f"APT count {nh.get('apt_max_count')}/{nh.get('apt_cutoff')}) cleared the security gate."
+            )
+        elif method == analyzer.METHOD_ISOLATION_FOREST:
+            iso = record.get("isolation_forest", {})
+            return (
+                f"Approved: min-entropy ({min_ent:.2f} >= {ent_th:.2f} bits/B) and "
+                f"Isolation Forest inlier ratio ({iso.get('inlier_score', 0):.1f}% >= 85.0%) cleared the security gate."
+            )
         return (
             f"Approved: min-entropy ({min_ent:.2f} >= {ent_th:.2f} bits/B) and "
             f"KMeans window dispersion ({disp:.1f} >= {disp_th:.1f}) both clear the security gate."
@@ -314,13 +336,26 @@ def _build_verdict_reason(record: Dict[str, Any], passes_ent: bool, passes_disp:
     failures = []
     if not passes_ent:
         failures.append(f"min-entropy is too low ({min_ent:.2f} < {ent_th:.2f} bits/B)")
-    if not passes_disp:
-        failures.append(f"KMeans window dispersion collapsed ({disp:.1f} < {disp_th:.1f})")
+    if method == analyzer.METHOD_NIST_800_90B:
+        nh = record.get("nist_health", {})
+        if not nh.get("rct_passed", True):
+            failures.append(f"NIST SP 800-90B RCT repetition run ({nh.get('rct_max_run')}) exceeded cutoff ({nh.get('rct_cutoff')})")
+        if not nh.get("apt_passed", True):
+            failures.append(f"NIST SP 800-90B APT proportion count ({nh.get('apt_max_count')}) exceeded cutoff ({nh.get('apt_cutoff')})")
+    elif method == analyzer.METHOD_ISOLATION_FOREST:
+        iso = record.get("isolation_forest", {})
+        if not iso.get("passed", True):
+            failures.append(f"Isolation Forest detected abnormal noise windows (inliers {iso.get('inlier_score', 0):.1f}% < 85%)")
+    else:
+        if not passes_disp:
+            failures.append(f"KMeans window dispersion collapsed ({disp:.1f} < {disp_th:.1f})")
     return "Blocked: " + " and ".join(failures) + "."
 
 
 @app.post("/api/analyze")
 def analyze(req: ThresholdRequest):
+    if req.method:
+        set_default_method(req.method)
     state.min_entropy_threshold = req.min_entropy
     state.dispersion_threshold = req.dispersion
     _run_analysis_internal()
@@ -355,7 +390,7 @@ def get_analysis_data():
             hist_counts, bin_edges = np.histogram(byte_vals, bins=32, range=(0, 256))
             bin_labels = [f"{int(bin_edges[i])}–{int(bin_edges[i+1]-1)}" for i in range(len(hist_counts))]
 
-            features, labels, centres = analyzer.cluster_windows(raw_bytes)
+            features, labels, centres = analyzer.cluster_windows(raw_bytes, method=state.analysis_method)
             charts[name] = {
                 "hist_counts": hist_counts.tolist(),
                 "hist_labels": bin_labels,
@@ -377,6 +412,7 @@ def get_analysis_data():
         "passing": list(state.passing.keys()),
         "min_entropy_threshold": state.min_entropy_threshold,
         "dispersion_threshold": state.dispersion_threshold,
+        "analysis_method": state.analysis_method,
         "charts": charts,
     }
 
@@ -574,6 +610,7 @@ def export_session_report():
         vault=state.vault,
         nist_rows=state.nist_rows,
         exploit=state.exploit,
+        method=state.analysis_method,
     )
     return Response(
         content=text,

@@ -17,6 +17,7 @@ class AppState(QObject):
         super().__init__()
         self.min_entropy_threshold: float = analyzer.MIN_ENTROPY_THRESHOLD
         self.dispersion_threshold: float = analyzer.DISPERSION_THRESHOLD
+        self.analysis_method: str = analyzer.METHOD_NIST_800_90B
         self.harvested: Dict[str, bytes] = {}
         self.simulated: Set[str] = set()
         self.analyses: List[Dict[str, Any]] = []
@@ -40,6 +41,7 @@ class AppState(QObject):
                 self.harvested,
                 min_entropy_threshold=self.min_entropy_threshold,
                 dispersion_threshold=self.dispersion_threshold,
+                method=self.analysis_method,
             )
         else:
             self.analyses, self.passing = [], {}

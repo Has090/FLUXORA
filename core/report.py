@@ -1,5 +1,5 @@
 """
-Session report export (new in the desktop version).
+Session report export.
 
 Builds a plain Markdown report of everything the software measured, so the numbers can be
 pasted straight into the course report. Secret keys are NEVER written to the report.
@@ -26,6 +26,7 @@ def build_report(
     vault: Optional[Dict[str, Any]] = None,
     nist_rows: Optional[List[Dict[str, Any]]] = None,
     exploit: Optional[Dict[str, Any]] = None,
+    method: str = "nist_800_90b",
 ) -> str:
     simulated = simulated or []
     lines: List[str] = []
@@ -37,6 +38,15 @@ def build_report(
 
     lines.append("## 1. Entropy sources and security gate")
     lines.append("")
+    
+    if method == "nist_800_90b":
+        method_desc = "Option 5: NIST SP 800-90B Continuous Health Tests (Repetition Count Test & Adaptive Proportion Test) [DEFAULT]"
+    elif method == "isolation_forest":
+        method_desc = "Option 1: Isolation Forest Anomaly Detection (Unsupervised ML Inlier Gating)"
+    else:
+        method_desc = "Legacy KMeans (k=2) Dispersion Gate"
+
+    lines.append(f"Gate Method: **{method_desc}**")
     lines.append(
         f"Gate thresholds: min-entropy >= {min_entropy_threshold} bits/byte, "
         f"KMeans (k=2) dispersion >= {dispersion_threshold}, window size = {window_size} bytes."
@@ -45,16 +55,27 @@ def build_report(
     if analyses:
         lines.append(
             "| Source | Bytes | Shannon | Min-entropy | Bit balance | Win. mean | Win. variance "
-            "| Lag-1 autocorr | KMeans dispersion | Verdict |"
+            "| Lag-1 autocorr | Gate Metric | Verdict |"
         )
         lines.append("|---|---|---|---|---|---|---|---|---|---|")
         for r in analyses:
             name = r["source"] + (" (SIMULATED)" if r["source"] in simulated else "")
+            
+            # Format gate metric depending on method
+            if r.get("nist_health") and method == "nist_800_90b":
+                nh = r["nist_health"]
+                gate_str = f"RCT {nh['rct_max_run']}/{nh['rct_cutoff']}, APT {nh['apt_max_count']}/{nh['apt_cutoff']}"
+            elif r.get("isolation_forest") and method == "isolation_forest":
+                iso = r["isolation_forest"]
+                gate_str = f"Inliers {iso['inlier_score']}%"
+            else:
+                gate_str = f"Disp {_fmt(r.get('dispersion_score', 0.0), 2)}"
+
             lines.append(
                 f"| {name} | {r['num_bytes']} | {_fmt(r['shannon_entropy'])} | {_fmt(r['min_entropy'])} "
                 f"| {_fmt(r['bit_balance'])} | {_fmt(r['mean_feature_avg'], 2)} "
                 f"| {_fmt(r['var_feature_avg'], 2)} | {_fmt(r['autocorr_feature_avg'])} "
-                f"| {_fmt(r['dispersion_score'], 2)} | {r['verdict']} |"
+                f"| {gate_str} | {r['verdict']} |"
             )
     else:
         lines.append("No entropy was captured in this session.")
@@ -99,6 +120,6 @@ def build_report(
             f"{exploit['strong_elapsed_sec']:.3f} s. Compromised: {exploit['strong_compromised']}."
         )
     else:
-        lines.append("The exploit demonstration was not run in this session.")
+        lines.append("Exploit test was not run in this session.")
     lines.append("")
     return "\n".join(lines)

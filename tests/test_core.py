@@ -198,6 +198,71 @@ def test_cluster_windows_matches_dispersion_score():
     assert recomputed == pytest.approx(score)
 
 
+def test_nist_sp_800_90b_health_tests():
+    good = good_block()
+    dead = bytes(4096)
+    
+    # Repetition Count Test
+    rct_good = analyzer.repetition_count_test(good)
+    rct_dead = analyzer.repetition_count_test(dead)
+    assert rct_good["passed"] is True
+    assert rct_dead["passed"] is False
+    assert rct_dead["max_run"] == 4096
+
+    # Adaptive Proportion Test
+    apt_good = analyzer.adaptive_proportion_test(good)
+    apt_dead = analyzer.adaptive_proportion_test(dead)
+    assert apt_good["passed"] is True
+    assert apt_dead["passed"] is False
+
+    # Combined Suite
+    suite_good = analyzer.compute_nist_health_tests(good)
+    suite_dead = analyzer.compute_nist_health_tests(dead)
+    assert suite_good["passed"] is True
+    assert suite_good["health_score"] > 50.0
+    assert suite_dead["passed"] is False
+    assert suite_dead["health_score"] == 0.0
+
+
+def test_isolation_forest_anomaly_detection():
+    good = good_block()
+    dead = bytes(4096)
+
+    iso_good = analyzer.compute_isolation_forest_analysis(good)
+    iso_dead = analyzer.compute_isolation_forest_analysis(dead)
+
+    assert iso_good["passed"] is True
+    assert iso_good["inlier_ratio"] >= 0.85
+    assert iso_dead["passed"] is False
+    assert iso_dead["inlier_ratio"] == 0.0
+
+
+def test_analysis_method_selection_and_gating():
+    good = good_block()
+    dead = bytes(4096)
+
+    # Option 5 (Default NIST SP 800-90B)
+    eval_nist_good = analyzer.evaluate_source("Good", good, method=analyzer.METHOD_NIST_800_90B)
+    eval_nist_dead = analyzer.evaluate_source("Dead", dead, method=analyzer.METHOD_NIST_800_90B)
+    assert eval_nist_good["passed"] is True
+    assert eval_nist_dead["passed"] is False
+    assert eval_nist_good["method"] == analyzer.METHOD_NIST_800_90B
+
+    # Option 1 (Isolation Forest)
+    eval_iso_good = analyzer.evaluate_source("Good", good, method=analyzer.METHOD_ISOLATION_FOREST)
+    eval_iso_dead = analyzer.evaluate_source("Dead", dead, method=analyzer.METHOD_ISOLATION_FOREST)
+    assert eval_iso_good["passed"] is True
+    assert eval_iso_dead["passed"] is False
+    assert eval_iso_good["method"] == analyzer.METHOD_ISOLATION_FOREST
+
+    # Verification on all sources with method switching
+    results, passing = analyzer.analyze_all_sources(
+        {"s1": good, "s2": dead},
+        method=analyzer.METHOD_ISOLATION_FOREST,
+    )
+    assert list(passing.keys()) == ["s1"]
+
+
 # ----------------------------------------------------------------------------- key derivation
 def test_key_derivation_is_blocked_without_passing_sources():
     with pytest.raises(ValueError):

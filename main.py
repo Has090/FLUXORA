@@ -32,13 +32,22 @@ def selftest() -> int:
     weak = ingestion.simulate_weak_source(4096)
     ok_step1 = len(packed) == 4096 and weak == bytes(4096)
     print("4096 bytes OK" if ok_step1 else "FAILED")
-    print("2. analyzer + KMeans gate ...", end=" ")
+    print("2. analyzer + NIST SP 800-90B gate (Option 5 Default) ...", end=" ")
     good_sample = os.urandom(4096)
     results, passing = analyzer.analyze_all_sources(
-        {"Webcam Sensor (test)": good_sample, "Covered camera (demo)": weak}
+        {"Webcam Sensor (test)": good_sample, "Covered camera (demo)": weak},
+        method=analyzer.METHOD_NIST_800_90B,
     )
     ok_gate = "Webcam Sensor (test)" in passing and "Covered camera (demo)" not in passing
     print({r["source"]: r["verdict"] for r in results})
+    print("2b. analyzer + Isolation Forest gate (Option 1) ...", end=" ")
+    res_iso, pass_iso = analyzer.analyze_all_sources(
+        {"Webcam Sensor (test)": good_sample, "Covered camera (demo)": weak},
+        method=analyzer.METHOD_ISOLATION_FOREST,
+    )
+    ok_iso = "Webcam Sensor (test)" in pass_iso and "Covered camera (demo)" not in pass_iso
+    print("OK" if ok_iso else "FAILED")
+    ok_gate = ok_gate and ok_iso
     good = {"Webcam Sensor (test)": good_sample}
     print("3. HKDF key derivation ...", end=" ")
     vault = keyderive.derive_keys_and_streams(good)
@@ -165,12 +174,51 @@ def launch_qt() -> int:
     return app.exec_()
 
 
+def prompt_for_method() -> str:
+    """
+    Asks the user if they want Option 1 (Isolation Forest), otherwise defaults
+    to Option 5 (NIST SP 800-90B Health Tests: RCT & APT).
+    """
+    from core import analyzer
+
+    # Check command line flags first
+    for arg in sys.argv[1:]:
+        if arg in ("--option1", "--isolation-forest", "-1") or arg.startswith("--method=1") or arg.startswith("--method=isolation"):
+            return analyzer.METHOD_ISOLATION_FOREST
+        if arg in ("--option5", "--nist", "-5") or arg.startswith("--method=5") or arg.startswith("--method=nist"):
+            return analyzer.METHOD_NIST_800_90B
+
+    # If stdin is connected to an interactive user, prompt them
+    if sys.stdin.isatty():
+        print("=" * 64)
+        print(" FLUXORA Entropy Quality Gate Selection")
+        print("=" * 64)
+        print(" [1] Option 5 (Default): NIST SP 800-90B Health Tests (RCT & APT)")
+        print(" [2] Option 1: Isolation Forest Anomaly Detection (Unsupervised ML)")
+        print("-" * 64)
+        try:
+            choice = input("Would you like to use Option 1 (Isolation Forest)? [y/N or 1/2, default=N]: ").strip().lower()
+            if choice in ("y", "yes", "2", "option 1", "opt1", "iso", "isolation"):
+                print(">>> Quality Gate set to: Option 1 (Isolation Forest Anomaly Detection)\n")
+                return analyzer.METHOD_ISOLATION_FOREST
+        except (EOFError, KeyboardInterrupt):
+            pass
+        print(">>> Quality Gate set to: Option 5 (NIST SP 800-90B Health Tests - Default)\n")
+
+    return analyzer.METHOD_NIST_800_90B
+
+
 def main() -> int:
     if "--help" in sys.argv or "-h" in sys.argv:
         print(__doc__)
         return 0
     if "--selftest" in sys.argv:
         return selftest()
+
+    chosen_method = prompt_for_method()
+    from web.server import set_default_method
+    set_default_method(chosen_method)
+
     if "--qt" in sys.argv:
         return launch_qt()
     use_browser = "--browser" in sys.argv
