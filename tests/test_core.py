@@ -184,18 +184,23 @@ def test_gate_passes_random_and_blocks_constant():
 def test_thresholds_are_respected():
     block = good_block()
     assert analyzer.evaluate_source("x", block, min_entropy_threshold=7.9)["verdict"] == "BLOCKED"
-    assert analyzer.evaluate_source("x", block, dispersion_threshold=10_000)["verdict"] == "BLOCKED"
-    assert analyzer.evaluate_source("x", block, min_entropy_threshold=1, dispersion_threshold=1)["passed"]
+    assert analyzer.evaluate_source("x", block, min_entropy_threshold=1)["passed"]
 
 
-def test_cluster_windows_matches_dispersion_score():
+def test_kmeans_is_completely_removed():
+    for name in ("KMeans", "compute_kmeans_dispersion", "cluster_windows", "METHOD_KMEANS", "DISPERSION_THRESHOLD"):
+        assert not hasattr(analyzer, name), name
+    result = analyzer.evaluate_source("x", good_block())
+    assert not any("dispersion" in key or "kmeans" in key.lower() for key in result)
+
+
+def test_window_points_default_and_isolation_forest():
     block = good_block(5)
-    features, labels, centres = analyzer.cluster_windows(block)
-    score, features2 = analyzer.compute_kmeans_dispersion(block)
-    assert features.shape == features2.shape == (64, 3)
-    assert labels.shape == (64,) and centres.shape == (2, 3)
-    recomputed = float(np.mean(np.linalg.norm(features - centres[labels], axis=1)))
-    assert recomputed == pytest.approx(score)
+    features, flagged = analyzer.window_points(block)
+    assert features.shape == (64, 3) and flagged.shape == (64,)
+    assert not flagged.any()  # the default gate does not flag single windows
+    features2, flagged2 = analyzer.window_points(block, method=analyzer.METHOD_ISOLATION_FOREST)
+    assert features2.shape == (64, 3) and set(np.unique(flagged2)) <= {0, 1} and flagged2.any()
 
 
 def test_nist_sp_800_90b_health_tests():
@@ -241,19 +246,22 @@ def test_analysis_method_selection_and_gating():
     good = good_block()
     dead = bytes(4096)
 
-    # Option 5 (Default NIST SP 800-90B)
+    # Default gatekeeper (NIST SP 800-90B): the second option is not computed
     eval_nist_good = analyzer.evaluate_source("Good", good, method=analyzer.METHOD_NIST_800_90B)
     eval_nist_dead = analyzer.evaluate_source("Dead", dead, method=analyzer.METHOD_NIST_800_90B)
     assert eval_nist_good["passed"] is True
     assert eval_nist_dead["passed"] is False
     assert eval_nist_good["method"] == analyzer.METHOD_NIST_800_90B
+    assert eval_nist_good["isolation_forest"] is None and eval_nist_good["passes_isolation_forest"] is None
 
-    # Option 1 (Isolation Forest)
+    # Second option (Isolation Forest) is added on top of the default gate
     eval_iso_good = analyzer.evaluate_source("Good", good, method=analyzer.METHOD_ISOLATION_FOREST)
     eval_iso_dead = analyzer.evaluate_source("Dead", dead, method=analyzer.METHOD_ISOLATION_FOREST)
     assert eval_iso_good["passed"] is True
     assert eval_iso_dead["passed"] is False
     assert eval_iso_good["method"] == analyzer.METHOD_ISOLATION_FOREST
+    assert eval_iso_good["isolation_forest"]["inlier_score"] >= 85.0
+    assert eval_iso_good["passes_nist"] is True and eval_iso_good["passes_isolation_forest"] is True
 
     # Verification on all sources with method switching
     results, passing = analyzer.analyze_all_sources(
@@ -261,6 +269,23 @@ def test_analysis_method_selection_and_gating():
         method=analyzer.METHOD_ISOLATION_FOREST,
     )
     assert list(passing.keys()) == ["s1"]
+
+
+def test_second_option_is_added_on_top_of_the_default_gate(monkeypatch):
+    good = good_block()
+    # The default gate (NIST) can never be bypassed: a dead source stays blocked in both modes.
+    for method in (analyzer.METHOD_NIST_800_90B, analyzer.METHOD_ISOLATION_FOREST):
+        assert analyzer.evaluate_source("dead", bytes(4096), method=method)["passed"] is False
+    # A healthy source that Isolation Forest rejects is blocked only when the second option is on.
+    monkeypatch.setattr(
+        analyzer, "compute_isolation_forest_analysis",
+        lambda data, **kw: {"passed": False, "inlier_ratio": 0.5, "inlier_score": 50.0,
+                            "num_inliers": 32, "num_outliers": 32, "labels": np.ones(64, dtype=int),
+                            "features": np.zeros((64, 3))},
+    )
+    assert analyzer.evaluate_source("good", good, method=analyzer.METHOD_NIST_800_90B)["passed"] is True
+    blocked = analyzer.evaluate_source("good", good, method=analyzer.METHOD_ISOLATION_FOREST)
+    assert blocked["passed"] is False and blocked["passes_nist"] is True
 
 
 # ----------------------------------------------------------------------------- key derivation
@@ -367,11 +392,12 @@ def test_public_key_pem_is_valid(vault):
 def test_report_has_results_but_no_secret_keys(vault):
     results, _ = analyzer.analyze_all_sources({"a": good_block(1), "Camera": bytes(4096)})
     nist_rows = nist_tests.compare_raw_vs_hkdf(vault["raw_nist_stream"], vault["hkdf_nist_stream"])
-    text = report.build_report(results, 4.5, 50.0, 64, ["Camera"], vault, nist_rows, None)
+    text = report.build_report(results, 4.5, 64, ["Camera"], vault, nist_rows, None)
     assert "Camera (SIMULATED)" in text and "BLOCKED" in text and "PASS" in text
     assert vault["ecdsa_public_key_hex"] in text
     assert vault["aes_key_hex"] not in text and vault["ecdsa_private_key_hex"] not in text
     assert "-0.0000" not in text
+    assert "kmeans" not in text.lower() and "dispersion" not in text.lower()
 
 
 def test_microphone_falls_back_to_device_default_rate(monkeypatch):

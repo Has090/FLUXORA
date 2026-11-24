@@ -11,8 +11,8 @@ A desktop application (Windows / Linux / macOS) that collects **real physical ra
 | Tab | Proposal Module | What Happens |
 |---|---|---|
 | **1. Harvest** | Sensor Ingestion & Pre-Processing | Streams least-significant-bit (LSB) noise from **Webcam** frame differences (with live camera view & LSB bitplane noise map) and **enabled Microphone** 16-bit PCM audio (with live dBFS VU meter). Supports arbitrary-duration live harvesting with rolling SHA-256 digests or single quick 4,096-byte capture. |
-| **2. Analyze** | ML & Statistical Quality Analyzer + Security Gate | Computes Shannon entropy, min-entropy, bit balance, and 64-byte windowed features (mean, variance, lag-1 autocorrelation), then runs **KMeans (`k = 2`)** clustering. A source passes **only** if `min-entropy >= 4.5 bits/byte` **and** `dispersion >= 50.0` (live-adjustable). Visual gate cards and plots show byte uniformity and cluster spread. |
-| **3. Key Vault** | Cryptographic Extraction & Key Vault | Locked unless at least one source passes Step 2. Concatenates approved raw bytes as Input Keying Material (IKM) and derives an **AES-256 key**, an **ECDSA P-256 key pair**, and a **128-bit signature nonce** via **HKDF-SHA256**. Includes a live custom-message AES-256-GCM test, PEM public-key export, and passphrase-encrypted `.evault` storage (`Scrypt + AES-256-GCM`). |
+| **2. Analyze** | Statistical Quality Analyzer + Security Gate | Computes Shannon entropy, min-entropy, bit balance, and 64-byte windowed features (mean, variance, lag-1 autocorrelation). The **default gatekeeper is always on**: a source passes only if `min-entropy >= 4.5 bits/byte` (live-adjustable) **and** it clears the **NIST SP 800-90B health tests** (Repetition Count Test + Adaptive Proportion Test). One optional **second option, Isolation Forest**, can be switched on to add an unsupervised ML anomaly check on top (the source must then also keep `>= 85%` inlier windows). Visual gate cards and plots show byte uniformity and the window feature space. |
+| **3. Key Vault** | Cryptographic Extraction & Key Vault | Locked unless at least one source passes Step 2. Concatenates approved raw bytes as Input Keying Material (IKM) and derives an **AES-256 key**, an **ECDSA P-256 key pair**, and a **128-bit signature nonce** via **HKDF-SHA256**. Includes a **live animated AES-256-GCM encrypt / decrypt walkthrough** (with a tamper test and custom messages), PEM public-key export, and passphrase-encrypted `.evault` storage (`Scrypt + AES-256-GCM`). |
 | **4. Attack & NIST** | NIST Benchmark & Low-Entropy Exploit | Runs **NIST SP 800-22** tests (Frequency Monobit, Runs, Block Frequency; pass if `p >= 0.01`) side-by-side on raw hardware bytes vs. HKDF output, and executes a live `2^20` (1,048,576 candidate) brute-force search cracking an unverified 20-bit seed key in ~1s while the gate-approved HKDF key resists search. |
 
 Additional features: offline-bundled modern WebView2 desktop UI (also opens in browser), Markdown session audit report export (never writes secret keys), non-blocking toast notifications, masked-by-default secrets, and **Security Gate Demo toggles** simulating covered-camera / silent-mic zero streams.
@@ -50,9 +50,9 @@ python main.py --selftest
 ## Suggested Presentation Demo Flow
 
 1. **1. Harvest**: Confirm your webcam and enabled microphone are ticked, then click **Start Live Harvest**. Watch the **Camera Frame** alongside the green **LSB Noise Map**, speak or tap near the mic to animate the **dBFS VU Meter**, and observe the **Master Rolling SHA-256 Digest** updating in real time. Click **Stop & Finalize** and then **Analyze Session →**.
-2. **2. Analyze**: Show the visual gate cards and inspect the table & charts — genuine sensor noise stays flat across the byte histogram and spreads widely across the KMeans feature cloud (`PASS`).
-3. **Test Gate Rejection**: Return to **1. Harvest**, tick *Simulate covered camera* (or physically cover the lens), harvest again, and show **2. Analyze** marking the camera **`BLOCKED`** with its KMeans scatter collapsing to a single dot.
-4. **3. Key Vault**: Click **Derive Cryptographic Keys (HKDF-SHA256)**. Point out that only the approved source(s) entered the IKM, reveal a key, test encrypting a custom message in the **AES-256-GCM** box, or save an encrypted `.evault` file.
+2. **2. Analyze**: Show the visual gate cards and inspect the table & charts — genuine sensor noise stays flat across the byte histogram and forms a cloud around the ideal-random centre in the window feature plot (`PASS`). Optionally flip on the **second option: Isolation Forest** to add the ML anomaly check and see any flagged windows turn red.
+3. **Test Gate Rejection**: Return to **1. Harvest**, tick *Simulate covered camera* (or physically cover the lens), harvest again, and show **2. Analyze** marking the camera **`BLOCKED`** with its window plot collapsing to a single dot far from the ideal centre.
+4. **3. Key Vault**: Click **Derive Cryptographic Keys (HKDF-SHA256)**. Point out that only the approved source(s) entered the IKM, reveal a key, then watch the **AES-256-GCM** card play the encryption and decryption live (message bytes, counter blocks, keystream, XOR, authentication tag, tag check, decrypt). Press **Tamper test (flip 1 bit)** to see GCM reject a modified ciphertext, or save an encrypted `.evault` file.
 5. **4. Attack & NIST**: Compare the **NIST SP 800-22** p-values, then run **Execute 2^20 Brute-Force Exploit**: the unverified 20-bit weak key is **COMPROMISED** and plaintext exposed in ~1s, while the gated HKDF key remains **SECURE / SURVIVED**.
 6. Click **Export Report** in the header to save a clean Markdown summary of all measurements.
 
@@ -65,8 +65,9 @@ main.py                 Application entry point (WebView2 / --browser / --qt / -
 core/                   Pure backend logic (GUI-independent)
   ingestion.py            Module 1a: webcam & enabled-microphone LSB capture
   harvester.py            Module 1b: continuous live streaming, LSB noise map & rolling SHA-256
-  analyzer.py             Module 2:  statistics, 64B window features, KMeans clustering & gate
+  analyzer.py             Module 2:  statistics, 64B window features, NIST SP 800-90B default gate & optional Isolation Forest
   keyderive.py            Module 3:  RFC 5869 HKDF-SHA256, AES-GCM verification, ECDSA P-256
+  gcm_trace.py            Module 3b: step-by-step AES-256-GCM trace for the live encrypt / decrypt animation
   nist_tests.py           Module 4a: NIST SP 800-22 (Monobit, Runs, Block Frequency)
   attack.py               Module 4b: 2^20 low-entropy key recovery exploit demo
   vault_store.py          Passphrase-encrypted .evault storage (Scrypt + AES-256-GCM) & PEM export

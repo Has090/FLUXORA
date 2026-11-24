@@ -1,4 +1,4 @@
-"""Tab 2 - ML & Statistical Quality Analyzer, security gate, and cluster plots."""
+"""Tab 2 - Statistical Quality Analyzer, security gate, and window feature plots."""
 
 from typing import Any, Dict, Optional
 
@@ -6,6 +6,7 @@ import numpy as np
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QDoubleSpinBox,
     QFrame,
     QHBoxLayout,
@@ -32,7 +33,7 @@ COLUMNS = [
     "Window\nMean",
     "Window\nVariance",
     "Lag-1\nAutocorr.",
-    "KMeans\nDispersion",
+    "Gate Checks\n(NIST health)",
     "Gate Verdict",
 ]
 
@@ -55,8 +56,8 @@ class AnalyzeTab(QWidget):
         # ---- Card 1: Gatekeeper Thresholds ----
         gate = Card(
             "Security Gatekeeper Thresholds",
-            "Physical entropy must pass rigorous statistical and ML checks BEFORE key derivation. "
-            "A source is accepted only if BOTH min-entropy and KMeans cluster dispersion exceed their thresholds.",
+            "Physical entropy must pass the default gatekeeper BEFORE key derivation: a minimum min-entropy "
+            "and the NIST SP 800-90B health tests (RCT & APT). The default gate is always on.",
         )
 
         controls_tile = Tile()
@@ -77,16 +78,10 @@ class AnalyzeTab(QWidget):
 
         row.addSpacing(10)
 
-        lbl_disp = QLabel("KMeans (k=2) Dispersion ≥")
-        lbl_disp.setStyleSheet("font-weight: 600;")
-        row.addWidget(lbl_disp)
-
-        self.spin_dispersion = QDoubleSpinBox()
-        self.spin_dispersion.setRange(0.0, 5000.0)
-        self.spin_dispersion.setSingleStep(5.0)
-        self.spin_dispersion.setDecimals(1)
-        self.spin_dispersion.setValue(state.dispersion_threshold)
-        row.addWidget(self.spin_dispersion)
+        self.chk_iso = QCheckBox("Second option: Isolation Forest")
+        self.chk_iso.setToolTip("Adds an unsupervised ML anomaly check on top of the default NIST SP 800-90B gate.")
+        self.chk_iso.setChecked(state.analysis_method == analyzer.METHOD_ISOLATION_FOREST)
+        row.addWidget(self.chk_iso)
 
         row.addSpacing(10)
         window = QLabel(f"Window: {analyzer.WINDOW_SIZE} B")
@@ -110,8 +105,8 @@ class AnalyzeTab(QWidget):
 
         # ---- Card 2: Evaluation Table ----
         eval_card = Card(
-            "Statistical & Machine Learning Verification",
-            "Individual metrics for each captured hardware source. Click a row to inspect its byte distribution and cluster space below.",
+            "Statistical Gate Verification",
+            "Individual metrics for each captured hardware source. Click a row to inspect its byte distribution and window feature space below.",
         )
 
         self.banner = Banner("Capture entropy in tab 1 to evaluate it here.", "info")
@@ -149,8 +144,8 @@ class AnalyzeTab(QWidget):
         plots = Card(
             "Entropy Phase Space & Distribution Visualizer",
             "Left: Byte value histogram — uniform random data appears flat across 0–255. "
-            "Right: 64-byte window feature space (Mean vs. Variance) classified by KMeans; "
-            "cross markers indicate cluster centroids.",
+            "Right: 64-byte window feature space (Mean vs. Variance); the cross marks where ideal "
+            "uniform random windows are centred, and flagged windows are shown when the Isolation Forest option is on.",
         )
         self.canvas = MplCanvas()
         plots.body.addWidget(self.canvas)
@@ -183,11 +178,11 @@ class AnalyzeTab(QWidget):
 
     # ---------------------------------------------------------------- actions
     def _apply(self) -> None:
-        self.state.set_thresholds(self.spin_entropy.value(), self.spin_dispersion.value())
+        self.state.set_thresholds(self.spin_entropy.value(), self.chk_iso.isChecked())
 
     def _reset(self) -> None:
         self.spin_entropy.setValue(analyzer.MIN_ENTROPY_THRESHOLD)
-        self.spin_dispersion.setValue(analyzer.DISPERSION_THRESHOLD)
+        self.chk_iso.setChecked(False)
         self._apply()
 
     # ---------------------------------------------------------------- display
@@ -207,7 +202,7 @@ class AnalyzeTab(QWidget):
                 f"{r['mean_feature_avg']:.2f}",
                 f"{r['var_feature_avg']:.2f}",
                 f"{r['autocorr_feature_avg']:.4f}",
-                f"{r['dispersion_score']:.2f}",
+                self._gate_text(r),
                 r["verdict"],
             ]
             for col, text in enumerate(values):
@@ -255,29 +250,45 @@ class AnalyzeTab(QWidget):
             return self.state.analyses[rows[0].row()]["source"]
         return None
 
+    @staticmethod
+    def _gate_text(r: Dict[str, Any]) -> str:
+        nh = r["nist_health"]
+        text = f"RCT {nh['rct_max_run']}/{nh['rct_cutoff']} | APT {nh['apt_max_count']}/{nh['apt_cutoff']}"
+        if r.get("isolation_forest"):
+            text += f" | {r['isolation_forest']['inlier_score']:.1f}% inliers"
+        return text
+
     def _reason_text(self, r: Dict[str, Any]) -> str:
         parts = []
+        nh = r["nist_health"]
+        iso = r.get("isolation_forest")
         if r["min_entropy"] < self.state.min_entropy_threshold:
             parts.append(
                 f"Min-Entropy ({r['min_entropy']:.2f}) < threshold ({self.state.min_entropy_threshold:g} bits/B)"
             )
-        if r["dispersion_score"] < self.state.dispersion_threshold:
-            parts.append(
-                f"KMeans Dispersion ({r['dispersion_score']:.2f}) < threshold ({self.state.dispersion_threshold:g})"
-            )
+        if not nh["rct_passed"]:
+            parts.append(f"NIST RCT run ({nh['rct_max_run']}) reached its cutoff ({nh['rct_cutoff']})")
+        if not nh["apt_passed"]:
+            parts.append(f"NIST APT count ({nh['apt_max_count']}) reached its cutoff ({nh['apt_cutoff']})")
+        if iso is not None and not iso["passed"]:
+            parts.append(f"Isolation Forest inliers ({iso['inlier_score']:.1f}%) < 85%")
         if parts:
             return f"❌ {r['source']} BLOCKED: " + " and ".join(parts) + "."
-        return (
+        text = (
             f"✓ {r['source']} APPROVED: Min-Entropy ({r['min_entropy']:.2f}) ≥ {self.state.min_entropy_threshold:g} bits/B "
-            f"and KMeans Dispersion ({r['dispersion_score']:.2f}) ≥ {self.state.dispersion_threshold:g}."
+            f"and NIST SP 800-90B health tests passed (RCT {nh['rct_max_run']}/{nh['rct_cutoff']}, "
+            f"APT {nh['apt_max_count']}/{nh['apt_cutoff']})"
         )
+        if iso is not None:
+            text += f" and Isolation Forest kept {iso['inlier_score']:.1f}% inlier windows"
+        return text + "."
 
     def _draw_empty_plot(self) -> None:
         fig = self.canvas.figure
         fig.clear()
         ax = fig.add_subplot(111)
         ax.axis("off")
-        ax.text(0.5, 0.5, "Select a source row above to display distribution & cluster plots",
+        ax.text(0.5, 0.5, "Select a source row above to display distribution & window plots",
                 ha="center", va="center", color=theme.MUTED, fontsize=10, fontfamily=theme.UI_FONT)
         self.canvas.draw_idle()
 
@@ -290,7 +301,7 @@ class AnalyzeTab(QWidget):
         self.reason.setText(self._reason_text(result))
 
         byte_values = np.frombuffer(data, dtype=np.uint8)
-        features, labels, centres = analyzer.cluster_windows(data)
+        features, flagged = analyzer.window_points(data, method=self.state.analysis_method)
 
         fig = self.canvas.figure
         fig.clear()
@@ -310,17 +321,19 @@ class AnalyzeTab(QWidget):
         ax_hist.set_ylabel("Count", fontsize=8.5, color=theme.TEXT_2)
         ax_hist.legend(fontsize=8, frameon=False)
 
-        # Plot 2: Clusters
+        # Plot 2: window feature space
         ax_clu.set_facecolor("#FAFAFA")
-        palette = [theme.PRIMARY, theme.AMBER_PLOT]
-        for cluster_id in (0, 1):
-            mask = labels == cluster_id
-            if mask.any():
-                ax_clu.scatter(features[mask, 0], features[mask, 1], s=28, alpha=0.8,
-                               color=palette[cluster_id], label=f"Cluster {cluster_id + 1} ({int(mask.sum())})")
-        ax_clu.scatter(centres[:, 0], centres[:, 1], marker="X", s=130, color=theme.TEXT,
-                       edgecolor="#FFFFFF", linewidth=1.5, label="Centroids", zorder=5)
-        ax_clu.set_title(f"Window Clustering — Dispersion: {result['dispersion_score']:.1f}",
+        normal = flagged == 0
+        if normal.any():
+            ax_clu.scatter(features[normal, 0], features[normal, 1], s=28, alpha=0.8,
+                           color=theme.PRIMARY, label=f"Windows ({int(normal.sum())})")
+        if (~normal).any():
+            ax_clu.scatter(features[~normal, 0], features[~normal, 1], s=46, alpha=0.9,
+                           color="#EF4444", label=f"Flagged by Isolation Forest ({int((~normal).sum())})")
+        ax_clu.scatter([analyzer.IDEAL_WINDOW_MEAN], [analyzer.IDEAL_WINDOW_VARIANCE], marker="X", s=130,
+                       color=theme.TEXT, edgecolor="#FFFFFF", linewidth=1.5,
+                       label="Ideal random centre", zorder=5)
+        ax_clu.set_title("Window Feature Space (Mean vs. Variance)",
                          fontsize=10, fontweight="bold", color=theme.TEXT)
         ax_clu.set_xlabel("Window Mean", fontsize=8.5, color=theme.TEXT_2)
         ax_clu.set_ylabel("Window Variance", fontsize=8.5, color=theme.TEXT_2)

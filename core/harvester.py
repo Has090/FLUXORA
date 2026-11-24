@@ -6,7 +6,7 @@ Continuous dual-sensor entropy harvesting from physical hardware:
   - Master entropy pool with real-time rolling SHA-256 digest & sliding hex stream
 
 Allows harvesting continuously for arbitrary duration, then locks the session
-for ML & statistical quality analysis (KMeans clustering, min-entropy, Shannon entropy).
+for statistical quality analysis (min-entropy, NIST SP 800-90B health tests, Shannon entropy).
 """
 
 import base64

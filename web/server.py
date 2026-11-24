@@ -1,7 +1,7 @@
 """FastAPI Backend Server for FLUXORA.
 Bridges the physical hardware sensors (webcam & microphone), ML quality gate,
-RFC 5869 HKDF pipeline, NIST SP 800-22 benchmarks, and 2^20 exploit demo
-to the modern Web/Desktop UI.
+RFC 5869 HKDF pipeline, live AES-256-GCM walkthrough, NIST SP 800-22 benchmarks,
+and 2^20 exploit demo to the modern Web/Desktop UI.
 """
 
 import base64
@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from core import analyzer, attack, ingestion, keyderive, nist_tests, report, vault_store
+from core import analyzer, attack, gcm_trace, ingestion, keyderive, nist_tests, report, vault_store
 from core.harvester import LiveEntropyHarvester, diff_to_lsb_map_b64, encode_bgr_b64
 
 app = FastAPI(title="FLUXORA API", version="2.0")
@@ -41,7 +41,6 @@ class BackendState:
         self.camera_preview_b64: Optional[str] = None
         self.camera_lsb_preview_b64: Optional[str] = None
         self.min_entropy_threshold: float = analyzer.MIN_ENTROPY_THRESHOLD
-        self.dispersion_threshold: float = analyzer.DISPERSION_THRESHOLD
         self.analysis_method: str = analyzer.METHOD_NIST_800_90B
         self.analyses: List[Dict[str, Any]] = []
         self.passing: Dict[str, bytes] = {}
@@ -72,17 +71,23 @@ class CaptureRequest(BaseModel):
 
 class ThresholdRequest(BaseModel):
     min_entropy: float
-    dispersion: float
     method: Optional[str] = None
 
 
 def set_default_method(method: str) -> None:
-    if method in (analyzer.METHOD_NIST_800_90B, analyzer.METHOD_ISOLATION_FOREST, analyzer.METHOD_KMEANS):
+    """The default gatekeeper (NIST SP 800-90B) is always on. `method` only decides whether the
+    optional second gate (Isolation Forest) is added on top of it."""
+    if method in (analyzer.METHOD_NIST_800_90B, analyzer.METHOD_ISOLATION_FOREST):
         state.analysis_method = method
 
 
 class VerifyGcmRequest(BaseModel):
     plaintext: str
+
+
+class GcmTraceRequest(BaseModel):
+    plaintext: str
+    tamper: bool = False
 
 
 class SaveVaultRequest(BaseModel):
@@ -295,7 +300,6 @@ def _run_analysis_internal() -> None:
     analyses, passing = analyzer.analyze_all_sources(
         state.harvested,
         min_entropy_threshold=state.min_entropy_threshold,
-        dispersion_threshold=state.dispersion_threshold,
         method=state.analysis_method,
     )
     old_passing = set(state.vault["passing_source_names"]) if state.vault else None
@@ -307,48 +311,33 @@ def _run_analysis_internal() -> None:
         state.exploit = None
 
 
-def _build_verdict_reason(record: Dict[str, Any], passes_ent: bool, passes_disp: bool) -> str:
+def _build_verdict_reason(record: Dict[str, Any]) -> str:
+    """Plain-language explanation of the verdict for one source."""
     min_ent = record["min_entropy"]
-    disp = record["dispersion_score"]
     ent_th = state.min_entropy_threshold
-    disp_th = state.dispersion_threshold
-    method = state.analysis_method
+    nh = record.get("nist_health", {})
+    iso = record.get("isolation_forest")
+    use_iso = state.analysis_method == analyzer.METHOD_ISOLATION_FOREST and iso is not None
 
     if record["passed"]:
-        if method == analyzer.METHOD_NIST_800_90B:
-            nh = record.get("nist_health", {})
-            return (
-                f"Approved: min-entropy ({min_ent:.2f} >= {ent_th:.2f} bits/B) and "
-                f"NIST SP 800-90B health tests (RCT run {nh.get('rct_max_run')}/{nh.get('rct_cutoff')}, "
-                f"APT count {nh.get('apt_max_count')}/{nh.get('apt_cutoff')}) cleared the security gate."
-            )
-        elif method == analyzer.METHOD_ISOLATION_FOREST:
-            iso = record.get("isolation_forest", {})
-            return (
-                f"Approved: min-entropy ({min_ent:.2f} >= {ent_th:.2f} bits/B) and "
-                f"Isolation Forest inlier ratio ({iso.get('inlier_score', 0):.1f}% >= 85.0%) cleared the security gate."
-            )
-        return (
+        text = (
             f"Approved: min-entropy ({min_ent:.2f} >= {ent_th:.2f} bits/B) and "
-            f"KMeans window dispersion ({disp:.1f} >= {disp_th:.1f}) both clear the security gate."
+            f"NIST SP 800-90B health tests (RCT run {nh.get('rct_max_run')}/{nh.get('rct_cutoff')}, "
+            f"APT count {nh.get('apt_max_count')}/{nh.get('apt_cutoff')}) cleared the security gate"
         )
+        if use_iso:
+            text += f", and the Isolation Forest second option kept {iso.get('inlier_score', 0):.1f}% of windows as inliers (>= 85.0%)"
+        return text + "."
 
     failures = []
-    if not passes_ent:
+    if not record["passes_entropy"]:
         failures.append(f"min-entropy is too low ({min_ent:.2f} < {ent_th:.2f} bits/B)")
-    if method == analyzer.METHOD_NIST_800_90B:
-        nh = record.get("nist_health", {})
-        if not nh.get("rct_passed", True):
-            failures.append(f"NIST SP 800-90B RCT repetition run ({nh.get('rct_max_run')}) exceeded cutoff ({nh.get('rct_cutoff')})")
-        if not nh.get("apt_passed", True):
-            failures.append(f"NIST SP 800-90B APT proportion count ({nh.get('apt_max_count')}) exceeded cutoff ({nh.get('apt_cutoff')})")
-    elif method == analyzer.METHOD_ISOLATION_FOREST:
-        iso = record.get("isolation_forest", {})
-        if not iso.get("passed", True):
-            failures.append(f"Isolation Forest detected abnormal noise windows (inliers {iso.get('inlier_score', 0):.1f}% < 85%)")
-    else:
-        if not passes_disp:
-            failures.append(f"KMeans window dispersion collapsed ({disp:.1f} < {disp_th:.1f})")
+    if not nh.get("rct_passed", True):
+        failures.append(f"NIST SP 800-90B RCT repetition run ({nh.get('rct_max_run')}) reached the cutoff ({nh.get('rct_cutoff')})")
+    if not nh.get("apt_passed", True):
+        failures.append(f"NIST SP 800-90B APT proportion count ({nh.get('apt_max_count')}) reached the cutoff ({nh.get('apt_cutoff')})")
+    if use_iso and not iso.get("passed", True):
+        failures.append(f"Isolation Forest flagged too many abnormal windows (inliers {iso.get('inlier_score', 0):.1f}% < 85%)")
     return "Blocked: " + " and ".join(failures) + "."
 
 
@@ -357,7 +346,6 @@ def analyze(req: ThresholdRequest):
     if req.method:
         set_default_method(req.method)
     state.min_entropy_threshold = req.min_entropy
-    state.dispersion_threshold = req.dispersion
     _run_analysis_internal()
     return get_analysis_data()
 
@@ -373,16 +361,12 @@ def get_analysis_data():
     for r in state.analyses:
         name = r["source"]
         raw_bytes = state.harvested.get(name, b"")
-        passes_ent = bool(r["min_entropy"] >= state.min_entropy_threshold)
-        passes_disp = bool(r["dispersion_score"] >= state.dispersion_threshold)
 
         item = dict(r)
         item["is_simulated"] = name in state.simulated
         item["sha256"] = hashlib.sha256(raw_bytes).hexdigest() if raw_bytes else ""
         item["num_windows"] = max(1, len(raw_bytes) // analyzer.WINDOW_SIZE) if raw_bytes else 0
-        item["passes_entropy"] = passes_ent
-        item["passes_dispersion"] = passes_disp
-        item["reason"] = _build_verdict_reason(r, passes_ent, passes_disp)
+        item["reason"] = _build_verdict_reason(r)
         enriched.append(item)
 
         if raw_bytes:
@@ -390,19 +374,17 @@ def get_analysis_data():
             hist_counts, bin_edges = np.histogram(byte_vals, bins=32, range=(0, 256))
             bin_labels = [f"{int(bin_edges[i])}–{int(bin_edges[i+1]-1)}" for i in range(len(hist_counts))]
 
-            features, labels, centres = analyzer.cluster_windows(raw_bytes, method=state.analysis_method)
+            features, flagged = analyzer.window_points(raw_bytes, method=state.analysis_method)
             charts[name] = {
                 "hist_counts": hist_counts.tolist(),
                 "hist_labels": bin_labels,
                 "expected_uniform": float(len(byte_vals) / 32.0),
-                "clusters": {
+                "windows": {
                     "points": [
-                        {"x": round(float(features[i, 0]), 2), "y": round(float(features[i, 1]), 2), "cluster": int(labels[i])}
-                        for i in range(len(labels))
+                        {"x": round(float(features[i, 0]), 2), "y": round(float(features[i, 1]), 2), "flagged": int(flagged[i])}
+                        for i in range(len(flagged))
                     ],
-                    "centres": [
-                        {"x": round(float(c[0]), 2), "y": round(float(c[1]), 2)} for c in centres
-                    ],
+                    "ideal": {"x": analyzer.IDEAL_WINDOW_MEAN, "y": analyzer.IDEAL_WINDOW_VARIANCE},
                 },
             }
 
@@ -411,7 +393,6 @@ def get_analysis_data():
         "analyses": enriched,
         "passing": list(state.passing.keys()),
         "min_entropy_threshold": state.min_entropy_threshold,
-        "dispersion_threshold": state.dispersion_threshold,
         "analysis_method": state.analysis_method,
         "charts": charts,
     }
@@ -490,6 +471,23 @@ def verify_custom_gcm(req: VerifyGcmRequest):
         "gcm_decrypted_text": decrypted.decode("utf-8", errors="replace"),
         "gcm_verified": bool(decrypted == plaintext_bytes),
     }
+
+
+@app.post("/api/gcm-trace")
+def gcm_live_trace(req: GcmTraceRequest):
+    """Step-by-step AES-256-GCM encrypt + decrypt of a message, for the live visualiser.
+    With tamper=true one ciphertext bit is flipped before the receiver decrypts."""
+    if state.vault is None:
+        raise HTTPException(status_code=400, detail="Derive keys first before watching AES-GCM encrypt and decrypt.")
+    plaintext_bytes = req.plaintext.encode("utf-8")
+    if not plaintext_bytes:
+        raise HTTPException(status_code=400, detail="Enter a non-empty test message.")
+    if len(plaintext_bytes) > gcm_trace.MAX_TRACE_BYTES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Message is {len(plaintext_bytes)} bytes; the live visualiser shows up to {gcm_trace.MAX_TRACE_BYTES} bytes.",
+        )
+    return gcm_trace.build_gcm_trace(state.vault["aes_key"], plaintext_bytes, tamper=req.tamper)
 
 
 @app.post("/api/exploit")
@@ -604,7 +602,6 @@ def export_session_report():
     text = report.build_report(
         analyses=state.analyses,
         min_entropy_threshold=state.min_entropy_threshold,
-        dispersion_threshold=state.dispersion_threshold,
         window_size=analyzer.WINDOW_SIZE,
         simulated=sorted(state.simulated),
         vault=state.vault,

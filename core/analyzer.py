@@ -1,36 +1,38 @@
 """
-Module 2: ML & Statistical Quality Analyzer
+Module 2: Statistical Quality Analyzer
 Computes statistical entropy metrics (Shannon entropy, min-entropy, bit balance),
 extracts windowed features (mean, variance, lag-1 autocorrelation), and enforces
 the security gate.
 
-Supported Gating Methods:
-  - Option 5 (DEFAULT): NIST SP 800-90B Continuous Health Tests (Repetition Count Test & Adaptive Proportion Test)
-  - Option 1: Isolation Forest Outlier/Anomaly Detection (Unsupervised ML Inlier Gating)
-  - Legacy: KMeans (k = 2) Dispersion Scoring
+Security gate
+  - DEFAULT gatekeeper (always on): minimum min-entropy + NIST SP 800-90B continuous
+    health tests (Repetition Count Test & Adaptive Proportion Test).
+  - SECOND OPTION (optional): Isolation Forest anomaly detection. When switched on it is
+    applied IN ADDITION to the default gatekeeper, so a source must clear both.
 """
 
 import math
-import warnings
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 import numpy as np
-from sklearn.cluster import KMeans
 from sklearn.ensemble import IsolationForest
-from sklearn.exceptions import ConvergenceWarning
 from sklearn.preprocessing import StandardScaler
 
-# Analysis Method Constants
-METHOD_NIST_800_90B = "nist_800_90b"        # Option 5: NIST SP 800-90B Health Tests (DEFAULT)
-METHOD_ISOLATION_FOREST = "isolation_forest"  # Option 1: Isolation Forest Anomaly Detection
-METHOD_KMEANS = "kmeans"                    # Legacy KMeans dispersion gate
+# Gate selection.
+#   METHOD_NIST_800_90B     -> default gatekeeper only (this is what runs unless the user opts in)
+#   METHOD_ISOLATION_FOREST -> default gatekeeper + the optional Isolation Forest second check
+METHOD_NIST_800_90B = "nist_800_90b"
+METHOD_ISOLATION_FOREST = "isolation_forest"
 
 DEFAULT_METHOD = METHOD_NIST_800_90B
 
 # Gate thresholds
 MIN_ENTROPY_THRESHOLD = 4.5    # Minimum min-entropy in bits per byte (out of 8.0)
-DISPERSION_THRESHOLD = 50.0    # Minimum KMeans (k=2) average distance from cluster centres
-INLIER_THRESHOLD = 0.85        # Minimum inlier ratio for Isolation Forest (Option 1)
+INLIER_THRESHOLD = 0.85        # Minimum inlier ratio for the Isolation Forest second option
 WINDOW_SIZE = 64               # Fixed feature window size in bytes
+
+# Where the (mean, variance) of a 64-byte window of ideal uniform random bytes is centred.
+IDEAL_WINDOW_MEAN = 127.5
+IDEAL_WINDOW_VARIANCE = (256 ** 2 - 1) / 12.0   # 5461.25
 
 
 def compute_statistical_metrics(data: bytes) -> Dict[str, float]:
@@ -96,7 +98,7 @@ def extract_window_features(data: bytes, window_size: int = WINDOW_SIZE) -> np.n
 
 
 # -----------------------------------------------------------------------------
-# Option 5: NIST SP 800-90B Health Tests (DEFAULT)
+# Default gatekeeper: NIST SP 800-90B Health Tests
 # -----------------------------------------------------------------------------
 
 def repetition_count_test(data: bytes, min_entropy: float = 4.0, alpha: float = 2**-20) -> Dict[str, Any]:
@@ -223,7 +225,7 @@ def compute_nist_health_tests(data: bytes, min_entropy: float = 4.0) -> Dict[str
 
 
 # -----------------------------------------------------------------------------
-# Option 1: Isolation Forest Outlier/Anomaly Detection
+# Second option: Isolation Forest Outlier/Anomaly Detection
 # -----------------------------------------------------------------------------
 
 def compute_isolation_forest_analysis(
@@ -233,7 +235,7 @@ def compute_isolation_forest_analysis(
     contamination: float = 0.05,
 ) -> Dict[str, Any]:
     """
-    Option 1: Unsupervised ML Anomaly Detection using Isolation Forest across
+    Second option: Unsupervised ML Anomaly Detection using Isolation Forest across
     standardized 64-byte window features [mean, variance, autocorrelation].
     Detects non-stationary spikes, stuck regions, and hardware glitches.
     """
@@ -291,63 +293,25 @@ def compute_isolation_forest_analysis(
 
 
 # -----------------------------------------------------------------------------
-# KMeans Dispersion & Clustering
+# Window feature points (for the scatter plot)
 # -----------------------------------------------------------------------------
 
-def compute_kmeans_dispersion(data: bytes, window_size: int = WINDOW_SIZE) -> Tuple[float, np.ndarray]:
-    """
-    Runs KMeans (k = 2) directly on unstandardized window features and computes
-    the dispersion score: the average Euclidean distance of windows from their
-    assigned cluster centres.
-    """
-    features = extract_window_features(data, window_size=window_size)
-    if len(features) < 2:
-        return 0.0, features
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", ConvergenceWarning)
-        kmeans = KMeans(n_clusters=2, n_init=10, random_state=42)
-        labels = kmeans.fit_predict(features)
-        centres = kmeans.cluster_centers_
-
-    assigned_centres = centres[labels]
-    distances = np.linalg.norm(features - assigned_centres, axis=1)
-    dispersion_score = float(np.mean(distances))
-    return dispersion_score, features
-
-
-def cluster_windows(
+def window_points(
     data: bytes,
     window_size: int = WINDOW_SIZE,
     method: str = DEFAULT_METHOD,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Returns (features, labels, centres) for scatter plot visualization.
-    - If method == 'isolation_forest': labels are 0 (inlier) and 1 (outlier).
-    - If method == 'nist_800_90b' or 'kmeans': labels are KMeans (k=2) clusters.
+    Returns (features, flagged) for the scatter plot, one row per 64-byte window.
+    flagged[i] is 1 when the Isolation Forest second option is active and marks window i
+    as an anomaly, otherwise 0. The default gatekeeper does not flag individual windows.
     """
     features = extract_window_features(data, window_size=window_size)
-    if len(features) < 2:
-        return features, np.zeros(len(features), dtype=int), features.copy()
-
+    flagged = np.zeros(len(features), dtype=int)
     if method == METHOD_ISOLATION_FOREST:
         iso_res = compute_isolation_forest_analysis(data, window_size=window_size)
-        raw_labels = iso_res["labels"]
-        # Map: +1 (inlier) -> 0, -1 (outlier) -> 1
-        labels = np.where(raw_labels == 1, 0, 1)
-        inlier_pts = features[labels == 0]
-        outlier_pts = features[labels == 1]
-        c0 = np.mean(inlier_pts, axis=0) if len(inlier_pts) > 0 else np.mean(features, axis=0)
-        c1 = np.mean(outlier_pts, axis=0) if len(outlier_pts) > 0 else c0
-        centres = np.array([c0, c1])
-        return features, labels, centres
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", ConvergenceWarning)
-        kmeans = KMeans(n_clusters=2, n_init=10, random_state=42)
-        labels = kmeans.fit_predict(features)
-        centres = kmeans.cluster_centers_
-    return features, labels, centres
+        flagged = np.where(np.asarray(iso_res["labels"]) == 1, 0, 1).astype(int)
+    return features, flagged
 
 
 # -----------------------------------------------------------------------------
@@ -358,35 +322,38 @@ def evaluate_source(
     source_name: str,
     data: bytes,
     min_entropy_threshold: float = MIN_ENTROPY_THRESHOLD,
-    dispersion_threshold: float = DISPERSION_THRESHOLD,
     method: str = DEFAULT_METHOD,
     inlier_threshold: float = INLIER_THRESHOLD,
 ) -> Dict[str, Any]:
     """
-    Evaluates a single physical entropy source using statistical metrics,
-    the active gating algorithm (Option 5 NIST SP 800-90B by default, or Option 1 Isolation Forest),
-    and returns comprehensive diagnostics.
+    Evaluates a single physical entropy source.
+
+    The default gatekeeper (min-entropy + NIST SP 800-90B health tests) always runs.
+    When method == METHOD_ISOLATION_FOREST the Isolation Forest second option runs as well
+    and the source must pass it too.
     """
     stats = compute_statistical_metrics(data)
-    dispersion_score, features = compute_kmeans_dispersion(data)
+    features = extract_window_features(data)
     nist_health = compute_nist_health_tests(data, min_entropy=stats["min_entropy"])
-    iso_res = compute_isolation_forest_analysis(data, inlier_threshold=inlier_threshold)
 
     passes_entropy = bool(stats["min_entropy"] >= min_entropy_threshold)
-    passes_dispersion = bool(dispersion_score >= dispersion_threshold)
     passes_nist = bool(nist_health["passed"])
-    passes_iso = bool(iso_res["passed"])
+    passed = bool(passes_entropy and passes_nist)
 
-    if method == METHOD_ISOLATION_FOREST:
-        passed = bool(passes_entropy and passes_iso)
-        if dispersion_threshold != DISPERSION_THRESHOLD:
-            passed = passed and passes_dispersion
-    elif method == METHOD_KMEANS:
-        passed = bool(passes_entropy and passes_dispersion)
-    else:  # METHOD_NIST_800_90B (Default)
-        passed = bool(passes_entropy and passes_nist)
-        if dispersion_threshold != DISPERSION_THRESHOLD:
-            passed = passed and passes_dispersion
+    use_iso = method == METHOD_ISOLATION_FOREST
+    iso_summary = None
+    passes_iso = None
+    if use_iso:
+        iso_res = compute_isolation_forest_analysis(data, inlier_threshold=inlier_threshold)
+        passes_iso = bool(iso_res["passed"])
+        passed = bool(passed and passes_iso)
+        iso_summary = {
+            "inlier_ratio": iso_res["inlier_ratio"],
+            "inlier_score": iso_res["inlier_score"],
+            "num_inliers": iso_res["num_inliers"],
+            "num_outliers": iso_res["num_outliers"],
+            "passed": iso_res["passed"],
+        }
 
     return {
         "source": source_name,
@@ -397,18 +364,10 @@ def evaluate_source(
         "mean_feature_avg": float(np.mean(features[:, 0])) if len(features) > 0 else 0.0,
         "var_feature_avg": float(np.mean(features[:, 1])) if len(features) > 0 else 0.0,
         "autocorr_feature_avg": float(np.mean(features[:, 2])) if len(features) > 0 else 0.0,
-        "dispersion_score": dispersion_score,
         "method": method,
         "nist_health": nist_health,
-        "isolation_forest": {
-            "inlier_ratio": iso_res["inlier_ratio"],
-            "inlier_score": iso_res["inlier_score"],
-            "num_inliers": iso_res["num_inliers"],
-            "num_outliers": iso_res["num_outliers"],
-            "passed": iso_res["passed"],
-        },
+        "isolation_forest": iso_summary,
         "passes_entropy": passes_entropy,
-        "passes_dispersion": passes_dispersion,
         "passes_nist": passes_nist,
         "passes_isolation_forest": passes_iso,
         "verdict": "PASS" if passed else "BLOCKED",
@@ -419,7 +378,6 @@ def evaluate_source(
 def analyze_all_sources(
     sources: Dict[str, bytes],
     min_entropy_threshold: float = MIN_ENTROPY_THRESHOLD,
-    dispersion_threshold: float = DISPERSION_THRESHOLD,
     method: str = DEFAULT_METHOD,
     inlier_threshold: float = INLIER_THRESHOLD,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, bytes]]:
@@ -435,7 +393,6 @@ def analyze_all_sources(
             source_name=name,
             data=raw_bytes,
             min_entropy_threshold=min_entropy_threshold,
-            dispersion_threshold=dispersion_threshold,
             method=method,
             inlier_threshold=inlier_threshold,
         )

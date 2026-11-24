@@ -213,12 +213,12 @@ class MainWindow(QMainWindow):
         text = report.build_report(
             analyses=s.analyses,
             min_entropy_threshold=s.min_entropy_threshold,
-            dispersion_threshold=s.dispersion_threshold,
             window_size=analyzer.WINDOW_SIZE,
             simulated=sorted(s.simulated),
             vault=s.vault,
             nist_rows=s.nist_rows,
             exploit=s.exploit,
+            method=s.analysis_method,
         )
         try:
             with open(path, "w", encoding="utf-8") as handle:
@@ -235,7 +235,7 @@ class MainWindow(QMainWindow):
             f"<h3>{APP_TITLE}</h3>"
             "<p>Entropy Quality Assessment & Key Generation Tool.</p>"
             "<p>Harvests physical hardware noise (webcam and microphone), verifies entropy "
-            "quality using statistical formulas and KMeans clustering <i>before</i> hashing, derives "
+            "quality using statistical formulas and NIST SP 800-90B health tests <i>before</i> hashing, derives "
             "cryptographic keys with RFC 5869 HKDF-SHA256, and demonstrates 2<sup>20</sup> brute-force "
             "vulnerability when unverified entropy is used.</p>",
         )

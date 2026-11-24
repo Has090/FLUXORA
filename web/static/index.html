@@ -73,6 +73,38 @@
     .toast-enter {
       animation: slideInRight 0.2s ease-out forwards;
     }
+    /* AES-256-GCM live visualiser */
+    .gcm-num { width: 26px; height: 26px; border-radius: 9999px; background: #E2E8F0; color: #334155; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .3s, color .3s; }
+    .gcm-step { opacity: .45; transition: opacity .3s, border-color .3s, box-shadow .3s; }
+    .gcm-step.active { opacity: 1; border-color: #3B82F6; box-shadow: 0 0 0 4px rgba(59,130,246,.12); }
+    .gcm-step.active .gcm-num { background: #2563EB; color: #fff; }
+    .gcm-step.done { opacity: 1; border-color: #A7F3D0; }
+    .gcm-step.done .gcm-num { background: #10B981; color: #fff; }
+    .gcm-step.fail { opacity: 1; border-color: #FCA5A5; }
+    .gcm-step.fail .gcm-num { background: #EF4444; color: #fff; }
+    .gcm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .gcm-rowlabel { width: 104px; font-size: 10px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .03em; flex-shrink: 0; }
+    .gcm-cells { display: flex; flex-wrap: wrap; gap: 3px; }
+    .gcm-cell { width: 34px; height: 40px; border-radius: 7px; border: 1.5px solid #CBD5E1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Consolas', 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: #0F172A; line-height: 1.15; opacity: 0; transform: scale(.6); transition: opacity .25s ease, transform .25s ease, box-shadow .25s ease; }
+    .gcm-cell.no-char { height: 30px; }
+    .gcm-cell .ch { font-size: 11px; opacity: .7; }
+    .gcm-cell.show { opacity: 1; transform: scale(1); }
+    .gcm-cell.flash { box-shadow: 0 0 0 3px rgba(245,158,11,.6); transform: scale(1.12); }
+    .gcm-cell.ok { box-shadow: 0 0 0 2px #10B981; }
+    .gcm-cell.bad { box-shadow: 0 0 0 2px #EF4444; animation: gcmShake .35s; }
+    .gcm-cell.nonce { background: #DBEAFE; border-color: #93C5FD; }
+    .gcm-cell.ctr { background: #FEF3C7; border-color: #FCD34D; }
+    .gcm-bit { width: 24px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-family: 'Consolas', monospace; font-weight: 800; font-size: 12px; border: 1.5px solid #CBD5E1; background: #F8FAFC; opacity: 0; transform: scale(.6); transition: all .25s; }
+    .gcm-bit.show { opacity: 1; transform: scale(1); }
+    .gcm-bit.one { background: #DBEAFE; border-color: #60A5FA; color: #1D4ED8; }
+    .gcm-bit.res { box-shadow: 0 0 0 2px #F59E0B; }
+    .gcm-bit.flash-bit { box-shadow: 0 0 0 3px rgba(245,158,11,.6); transform: scale(1.15); }
+    .gcm-aes { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 9999px; background: #0F172A; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
+    .gcm-aes.busy { animation: gcmPulse .6s ease-in-out infinite; }
+    .gcm-line { font-family: 'Consolas', 'JetBrains Mono', monospace; font-size: 11px; word-break: break-all; padding: 6px 8px; border-radius: 8px; background: #F1F5F9; opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s; }
+    .gcm-line.show { opacity: 1; transform: none; }
+    @keyframes gcmPulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37,99,235,.5); } 50% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(37,99,235,0); } }
+    @keyframes gcmShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased select-none">
@@ -141,7 +173,7 @@
           </div>
           <div>
             <div class="text-xs sm:text-sm font-bold leading-tight">2. Analyze</div>
-            <div class="text-[10px] opacity-80 leading-tight tab-sub">ML Security Gate</div>
+            <div class="text-[10px] opacity-80 leading-tight tab-sub">Security Gate</div>
           </div>
         </div>
         <span id="badge-analyze" class="hidden px-2 py-0.5 rounded-full text-[10px] bg-slate-300 text-slate-800 font-extrabold">0/0</span>
@@ -353,7 +385,7 @@
                 <span class="text-base font-extrabold text-white font-mono" id="live-active-sources">0</span>
               </div>
               <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
-                <span class="block text-[10px] uppercase font-bold text-slate-400">64B ML Windows</span>
+                <span class="block text-[10px] uppercase font-bold text-slate-400">64B Windows</span>
                 <span class="text-base font-extrabold text-emerald-400 font-mono" id="live-window-count">0</span>
               </div>
             </div>
@@ -464,11 +496,11 @@
             <i data-lucide="radio" class="w-8 h-8"></i>
           </div>
           <h3 class="text-base font-bold text-slate-800">Ready to Harvest Physical Randomness</h3>
-          <p class="text-xs text-slate-500 max-w-md mt-1">Click <b>Start Live Harvest</b> to capture optical webcam noise and acoustic microphone noise for any duration with live rolling hashes, then lock the session for ML verification.</p>
+          <p class="text-xs text-slate-500 max-w-md mt-1">Click <b>Start Live Harvest</b> to capture optical webcam noise and acoustic microphone noise for any duration with live rolling hashes, then lock the session for security-gate verification.</p>
           <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
             <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">1. Live Sensor Stream</span>
             <span>&rarr;</span>
-            <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">2. ML Security Gate</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">2. Security Gate</span>
             <span>&rarr;</span>
             <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">3. HKDF Key Vault</span>
             <span>&rarr;</span>
@@ -484,7 +516,7 @@
     </div>
 
     <!-- ============================================================== -->
-    <!-- TAB 2: ML & STATISTICAL QUALITY GATE                           -->
+    <!-- TAB 2: STATISTICAL QUALITY GATE                                -->
     <!-- ============================================================== -->
     <div id="tab-analyze" class="tab-content hidden space-y-6">
       
@@ -505,45 +537,46 @@
           </div>
         </div>
 
-        <!-- Method Selector Option 5 (Default) vs Option 1 -->
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2">
+        <!-- Quality gate: fixed default gatekeeper + one optional second check -->
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/80 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Quality Gate Algorithm</span>
-              <p class="text-[11px] text-slate-500">Option 5 (NIST SP 800-90B) is the active default. You can switch to Option 1 (Isolation Forest) at any time.</p>
+              <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Quality Gate</span>
+              <p class="text-[11px] text-slate-500">The default gatekeeper is always on. You can add one optional second check on top of it.</p>
             </div>
             <span id="badge-active-method" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 self-start sm:self-center">
-              Option 5: NIST SP 800-90B (Default)
+              Default gate active
             </span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <button type="button" id="btn-select-nist" onclick="selectGateMethod('nist_800_90b')" class="flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-brand-500 shadow-xs">
-              <div class="w-4 h-4 mt-0.5 rounded-full border-2 border-brand-600 flex items-center justify-center shrink-0">
-                <div id="dot-select-nist" class="w-2 h-2 rounded-full bg-brand-600"></div>
-              </div>
+            <!-- Default gatekeeper: fixed, not a choice -->
+            <div class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-emerald-200 bg-emerald-50/60">
+              <div class="w-4 h-4 mt-0.5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 text-[10px] font-bold">&check;</div>
               <div>
-                <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  Option 5: NIST SP 800-90B Health Tests
-                  <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700">DEFAULT</span>
+                <div class="text-xs font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                  NIST SP 800-90B Health Tests
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">DEFAULT &middot; ALWAYS ON</span>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">Continuous Repetition Count (RCT) &amp; Adaptive Proportion (APT) tests.</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Continuous Repetition Count (RCT) &amp; Adaptive Proportion (APT) tests, together with the min-entropy bound below.</p>
               </div>
-            </button>
-            <button type="button" id="btn-select-iso" onclick="selectGateMethod('isolation_forest')" class="flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-slate-300">
-              <div class="w-4 h-4 mt-0.5 rounded-full border-2 border-slate-400 flex items-center justify-center shrink-0">
-                <div id="dot-select-iso" class="w-2 h-2 rounded-full bg-transparent"></div>
-              </div>
+            </div>
+            <!-- Second option -->
+            <button type="button" id="btn-toggle-iso" onclick="toggleSecondOption()" role="switch" aria-checked="false" class="flex items-start gap-3 p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-slate-300">
+              <span id="switch-iso" class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-slate-300 transition mt-0.5">
+                <span id="switch-iso-knob" class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform"></span>
+              </span>
               <div>
-                <div class="text-xs font-bold text-slate-900">
-                  Option 1: Isolation Forest Anomaly Detection
+                <div class="text-xs font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                  Second option: Isolation Forest
+                  <span id="iso-state-pill" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">OFF</span>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">Unsupervised ML window inlier gating across mean, variance, &amp; autocorr.</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Adds an unsupervised ML anomaly check on the 64-byte windows. When ON, a source must pass this <b>and</b> the default gate.</p>
               </div>
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
           <!-- Min-Entropy Slider -->
           <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
             <div class="flex items-center justify-between text-xs">
@@ -554,21 +587,11 @@
             <p class="text-[10px] text-slate-400">Worst-case predictability per byte (max ideal = 8.0 bits/B).</p>
           </div>
 
-          <!-- Dispersion Slider -->
-          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700">KMeans (k=2) Dispersion &ge;</span>
-              <span id="label-dispersion" class="font-bold text-brand-600 font-mono">50.0</span>
-            </div>
-            <input type="range" id="slider-dispersion" min="0" max="500" step="5" value="50" oninput="updateThresholdLabel('dispersion')" class="w-full accent-brand-600">
-            <p class="text-[10px] text-slate-400">Average distance from 2 KMeans centroids across 64B windows.</p>
-          </div>
-
           <!-- Window Size Badge -->
           <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between text-xs">
             <div>
-              <span class="font-semibold text-slate-700 block">ML Feature Window</span>
-              <span class="text-slate-500 text-[11px]">Extracts mean, variance, &amp; lag-1 autocorr.</span>
+              <span class="font-semibold text-slate-700 block">Feature Window</span>
+              <span class="text-slate-500 text-[11px]">Mean, variance &amp; lag-1 autocorr. per window (plots &amp; Isolation Forest).</span>
             </div>
             <span class="px-2.5 py-1 rounded-lg font-bold bg-brand-50 text-brand-700 border border-brand-200 font-mono shrink-0">64 Bytes</span>
           </div>
@@ -578,12 +601,12 @@
       <!-- Visual Per-Source Verdict Cards -->
       <div id="analyze-diagnostic-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4 hidden"></div>
 
-      <!-- Full Statistical & ML Verification Table -->
+      <!-- Full Statistical & Gate Verification Table -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Detailed Statistical &amp; ML Gate Metrics</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Click any row or card to inspect its byte uniformity and KMeans feature scatter plots below.</p>
+            <h2 class="text-base font-bold text-slate-900">Detailed Statistical &amp; Gate Metrics</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Click any row or card to inspect its byte uniformity and window feature plots below.</p>
           </div>
           <span id="gate-summary-pill" class="px-3 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-700">Awaiting Analysis</span>
         </div>
@@ -604,7 +627,7 @@
                 <th class="py-3 px-3 text-right">Window Mean</th>
                 <th class="py-3 px-3 text-right">Window Var</th>
                 <th class="py-3 px-3 text-right">Lag-1 Autocorr</th>
-                <th id="th-gate-metric" class="py-3 px-3 text-right">Gate Health / Inliers</th>
+                <th id="th-gate-metric" class="py-3 px-3 text-right">NIST Health (RCT/APT)</th>
                 <th class="py-3 px-4 text-center">Gate Verdict</th>
               </tr>
             </thead>
@@ -621,8 +644,8 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Entropy Distribution &amp; ML Cluster Space</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Visual check comparing raw byte uniformity (left) and window spread across KMeans clusters (right).</p>
+            <h2 class="text-base font-bold text-slate-900">Entropy Distribution &amp; Window Feature Space</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Visual check comparing raw byte uniformity (left) and how the 64-byte windows are spread (right).</p>
           </div>
           <select id="chart-source-select" onchange="renderChartsForSelected()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg text-slate-700 shadow-xs">
             <option value="">Select a Source...</option>
@@ -641,11 +664,11 @@
 
           <!-- Scatter Chart -->
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-            <h3 class="text-xs font-bold text-slate-800">KMeans (k=2) Feature Space (Mean vs. Variance)</h3>
+            <h3 class="text-xs font-bold text-slate-800">Window Feature Space (Mean vs. Variance)</h3>
             <div class="h-64 relative">
               <canvas id="canvas-scatter"></canvas>
             </div>
-            <p class="text-[11px] text-slate-500">Each dot is a 64-byte window; genuine noise forms a wide cloud around the &times; centroids, while constant data collapses to a single point.</p>
+            <p class="text-[11px] text-slate-500">Each dot is a 64-byte window. Genuine noise forms a cloud around the &times; (the ideal centre of uniform random bytes: mean 127.5, variance &asymp; 5461), while constant data collapses to a point far away from it. With the Isolation Forest option on, flagged windows turn red.</p>
           </div>
         </div>
       </div>
@@ -689,7 +712,7 @@
           <i data-lucide="shield-alert" class="w-5 h-5 text-red-600 shrink-0 mt-0.5"></i>
           <div>
             <div class="font-bold text-sm text-red-950">Key Derivation Locked by Security Gate</div>
-            <p class="mt-0.5 text-red-800">Zero captured sources met both the min-entropy and KMeans dispersion thresholds. FLUXORA blocks key generation so predictable sensor noise can never become weak cryptographic keys.</p>
+            <p class="mt-0.5 text-red-800">Zero captured sources cleared the Security Gate (min-entropy bound and NIST SP 800-90B health tests). FLUXORA blocks key generation so predictable sensor noise can never become weak cryptographic keys.</p>
           </div>
         </div>
 
@@ -768,23 +791,48 @@
         </div>
       </div>
 
-      <!-- Interactive AES-GCM Verification Card -->
+      <!-- Live AES-256-GCM Encrypt / Decrypt Visualiser -->
       <div id="vault-gcm-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 hidden">
-        <div class="flex items-center justify-between">
+        <div class="flex items-start justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-slate-900">AES-256-GCM Live Encrypt / Decrypt Verification</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Proves the derived AES-256 key works end-to-end with authenticated encryption. Try any custom message below.</p>
+            <h2 class="text-base font-bold text-slate-900">AES-256-GCM Live Encrypt / Decrypt</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Watch your derived AES-256 key lock a message, then watch the receiver check the authentication tag and unlock it. Every value is computed live from your key.</p>
           </div>
-          <span id="gcm-badge" class="px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-            &check; GCM Verified
-          </span>
+          <span id="gcm-badge" class="px-3 py-1 text-xs font-bold rounded-full shrink-0 bg-slate-100 text-slate-700 border border-slate-200">Waiting</span>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="input-gcm-test" value="FLUXORA Pipeline - HKDF Verified Key Test" placeholder="Enter message to encrypt &amp; verify with your AES-256 key..." class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:ring-brand-500">
-          <button onclick="verifyCustomGcm()" id="btn-verify-gcm" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shrink-0">
-            Encrypt &amp; Verify Message
-          </button>
+        <div class="flex flex-col lg:flex-row gap-2">
+          <input type="text" id="input-gcm-test" maxlength="64" value="FLUXORA Pipeline - HKDF Verified Key Test" placeholder="Type a message (up to 64 bytes) to encrypt &amp; decrypt..." class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:ring-brand-500">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="runGcmTrace(false)" id="btn-verify-gcm" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shrink-0 disabled:opacity-60">
+              Encrypt &amp; Verify Message
+            </button>
+            <button onclick="runGcmTrace(true)" id="btn-tamper-gcm" title="Flips one bit of the ciphertext before the receiver decrypts it" class="px-4 py-2 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition shrink-0 disabled:opacity-60">
+              Tamper test (flip 1 bit)
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>The first 64 bytes are animated in 16-byte blocks. The same key and a fresh random nonce are used every run.</span>
+          <div class="flex items-center gap-2">
+            <label for="gcm-speed" class="font-semibold">Speed</label>
+            <select id="gcm-speed" class="px-2 py-1 text-[11px] font-semibold bg-white border border-slate-300 rounded-lg text-slate-700">
+              <option value="slow">Slow</option>
+              <option value="normal" selected>Normal</option>
+              <option value="fast">Fast</option>
+            </select>
+            <button onclick="replayGcm()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700">Replay</button>
+            <button onclick="skipGcm()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700">Skip to end</button>
+          </div>
+        </div>
+
+        <!-- What is happening right now -->
+        <div id="gcm-caption" class="p-3 rounded-xl bg-brand-50 border border-brand-200 text-xs text-brand-800 font-medium">Press <b>Encrypt &amp; Verify Message</b> to watch AES-256-GCM work step by step.</div>
+
+        <!-- Animated steps are built here -->
+        <div id="gcm-stage" class="space-y-3">
+          <div class="p-6 rounded-2xl border-2 border-dashed border-slate-200 text-center text-xs text-slate-500">Press <b>Encrypt &amp; Verify Message</b> to watch AES-256-GCM lock and unlock your message, step by step.</div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -797,9 +845,9 @@
             <span class="mono text-xs text-slate-800 break-all" id="field-gcm-cipher"></span>
           </div>
         </div>
-        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div id="gcm-result-box" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <span class="text-xs text-emerald-900 font-medium">Decrypted Plaintext: <b class="mono" id="field-gcm-plain"></b></span>
-          <span class="text-xs text-emerald-700 font-bold">&check; Tag &amp; Plaintext Validated</span>
+          <span id="gcm-result-flag" class="text-xs text-emerald-700 font-bold">&check; Tag &amp; Plaintext Validated</span>
         </div>
       </div>
 
@@ -865,7 +913,7 @@
         <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 flex items-start space-x-2.5 text-xs text-amber-950">
           <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
           <div>
-            <b>Why Step 2 Gates Entropy Before Hashing:</b> Cryptographic extraction (HKDF/SHA-256) makes <i>any</i> output pass NIST statistical tests—even if the raw hardware was stuck! Checking min-entropy and KMeans dispersion <i>before</i> HKDF guarantees true physical unpredictability.
+            <b>Why Step 2 Gates Entropy Before Hashing:</b> Cryptographic extraction (HKDF/SHA-256) makes <i>any</i> output pass NIST statistical tests—even if the raw hardware was stuck! Checking min-entropy and the NIST SP 800-90B health tests <i>before</i> HKDF keeps predictable sensor noise out of your keys.
           </div>
         </div>
       </div>
@@ -1379,7 +1427,7 @@
         if (res.ok) {
           renderHarvestStreams(data.sources);
           document.getElementById('harvest-status-banner').className = "flex items-center space-x-2 p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs";
-          document.getElementById('harvest-status-text').innerHTML = `<b>Session Finalized:</b> Harvested ${data.sources.length} source(s) (${data.passing_count} passed gate). Click <b>Analyze Session &rarr;</b> for full ML charts.`;
+          document.getElementById('harvest-status-text').innerHTML = `<b>Session Finalized:</b> Harvested ${data.sources.length} source(s) (${data.passing_count} passed gate). Click <b>Analyze Session &rarr;</b> for the full gate charts.`;
 
           document.getElementById('badge-harvest').textContent = data.sources.length;
           document.getElementById('badge-harvest').classList.remove('hidden');
@@ -1562,63 +1610,50 @@
 
     // --- TAB 2: ANALYZE ---
     function updateMethodUI(method) {
-      const btnNist = document.getElementById('btn-select-nist');
-      const dotNist = document.getElementById('dot-select-nist');
-      const btnIso = document.getElementById('btn-select-iso');
-      const dotIso = document.getElementById('dot-select-iso');
+      const on = (method === 'isolation_forest');
+      const btn = document.getElementById('btn-toggle-iso');
+      const track = document.getElementById('switch-iso');
+      const knob = document.getElementById('switch-iso-knob');
+      const pill = document.getElementById('iso-state-pill');
       const badge = document.getElementById('badge-active-method');
       const thMetric = document.getElementById('th-gate-metric');
+      if (!btn) return;
 
-      if (!btnNist || !btnIso) return;
-
-      if (method === 'isolation_forest') {
-        btnNist.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-slate-300";
-        dotNist.className = "w-2 h-2 rounded-full bg-transparent";
-        btnIso.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-brand-500 shadow-xs";
-        dotIso.className = "w-2 h-2 rounded-full bg-brand-600";
-        badge.className = "px-2.5 py-1 text-xs font-bold rounded-lg bg-blue-100 text-blue-800 border border-blue-200 self-start sm:self-center";
-        badge.textContent = "Option 1: Isolation Forest Active";
-        if (thMetric) thMetric.textContent = "Inlier Ratio (≥85%)";
-      } else {
-        btnNist.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-brand-500 shadow-xs";
-        dotNist.className = "w-2 h-2 rounded-full bg-brand-600";
-        btnIso.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-slate-300";
-        dotIso.className = "w-2 h-2 rounded-full bg-transparent";
-        badge.className = "px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 self-start sm:self-center";
-        badge.textContent = "Option 5: NIST SP 800-90B (Default)";
-        if (thMetric) thMetric.textContent = "NIST Health (RCT/APT)";
-      }
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      btn.className = "flex items-start gap-3 p-3 rounded-xl border-2 text-left transition bg-white " + (on ? "border-brand-500 shadow-xs" : "border-slate-200 hover:border-slate-300");
+      track.className = "relative inline-flex h-5 w-9 shrink-0 rounded-full transition mt-0.5 " + (on ? "bg-brand-600" : "bg-slate-300");
+      knob.className = "absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform " + (on ? "translate-x-4" : "");
+      pill.className = "text-[10px] font-semibold px-1.5 py-0.5 rounded " + (on ? "bg-blue-100 text-blue-700" : "bg-slate-200 text-slate-600");
+      pill.textContent = on ? "ON" : "OFF";
+      badge.className = "px-2.5 py-1 text-xs font-bold rounded-lg self-start sm:self-center border " + (on ? "bg-blue-100 text-blue-800 border-blue-200" : "bg-emerald-100 text-emerald-800 border-emerald-200");
+      badge.textContent = on ? "Default gate + Isolation Forest active" : "Default gate active";
+      if (thMetric) thMetric.textContent = on ? "NIST Health + Inliers" : "NIST Health (RCT/APT)";
     }
 
-    async function selectGateMethod(method) {
-      appState.analysisMethod = method;
-      updateMethodUI(method);
+    async function toggleSecondOption() {
+      const next = (appState.analysisMethod === 'isolation_forest') ? 'nist_800_90b' : 'isolation_forest';
+      appState.analysisMethod = next;
+      updateMethodUI(next);
       await applyThresholds();
     }
 
-    function updateThresholdLabel(type) {
-      if (type === 'min-entropy') {
-        const val = parseFloat(document.getElementById('slider-min-entropy').value).toFixed(2);
-        document.getElementById('label-min-entropy').textContent = `${val} bits/B`;
-      } else {
-        const val = parseFloat(document.getElementById('slider-dispersion').value).toFixed(1);
-        document.getElementById('label-dispersion').textContent = `${val}`;
-      }
+    function updateThresholdLabel() {
+      const val = parseFloat(document.getElementById('slider-min-entropy').value).toFixed(2);
+      document.getElementById('label-min-entropy').textContent = `${val} bits/B`;
     }
 
     async function applyThresholds() {
       const minEnt = parseFloat(document.getElementById('slider-min-entropy').value);
-      const disp = parseFloat(document.getElementById('slider-dispersion').value);
       const method = appState.analysisMethod || 'nist_800_90b';
       try {
         const res = await fetch('/api/analyze', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ min_entropy: minEnt, dispersion: disp, method: method })
+          body: JSON.stringify({ min_entropy: minEnt, method: method })
         });
         const data = await res.json();
         renderAnalysis(data);
-        showToast(`Security Gate updated (${method === 'isolation_forest' ? 'Option 1: Isolation Forest' : 'Option 5: NIST SP 800-90B'}).`, "info");
+        showToast(`Security Gate updated (${method === 'isolation_forest' ? 'default gate + Isolation Forest' : 'default NIST SP 800-90B gate'}).`, "info");
       } catch (e) {
         showToast(e.message, "error");
       }
@@ -1626,11 +1661,9 @@
 
     function resetThresholds() {
       document.getElementById('slider-min-entropy').value = 4.5;
-      document.getElementById('slider-dispersion').value = 50.0;
       appState.analysisMethod = 'nist_800_90b';
       updateMethodUI('nist_800_90b');
-      updateThresholdLabel('min-entropy');
-      updateThresholdLabel('dispersion');
+      updateThresholdLabel();
       applyThresholds();
     }
 
@@ -1676,8 +1709,6 @@
       cardsWrap.classList.remove('hidden');
 
       const entThresh = data.min_entropy_threshold;
-      const dispThresh = data.dispersion_threshold;
-      const dispScaleMax = Math.max(300, dispThresh * 2);
       const activeMethod = data.analysis_method || 'nist_800_90b';
 
       const tbody = document.getElementById('analyze-table-body');
@@ -1692,29 +1723,9 @@
         const entMarkPct = Math.min(98, Math.max(2, (entThresh / 8.0) * 100));
 
         let methodMetricsHtml = '';
-        if (activeMethod === 'isolation_forest' && a.isolation_forest) {
-          const inlierPct = Math.min(100, Math.max(0, a.isolation_forest.inlier_score));
-          methodMetricsHtml = `
-            <div class="space-y-1">
-              <div class="flex justify-between">
-                <span class="text-slate-600 font-medium">Isolation Forest Inliers (Target &ge; 85.0%)</span>
-                <span class="font-mono font-bold ${a.passes_isolation_forest ? 'text-emerald-700' : 'text-red-700'}">${a.isolation_forest.inlier_score.toFixed(1)}%</span>
-              </div>
-              <div class="relative w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full rounded-full ${a.passes_isolation_forest ? 'bg-emerald-500' : 'bg-red-500'}" style="width: ${inlierPct}%"></div>
-                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-900" style="left: 85%" title="Gate Threshold (85%)"></div>
-              </div>
-            </div>
-            <div class="p-2 rounded-lg bg-slate-100/80 text-[10px] flex justify-between">
-              <span class="text-slate-500 font-semibold">Flagged Anomalous Windows:</span>
-              <span class="font-mono font-bold ${a.isolation_forest.num_outliers > 0 ? 'text-amber-700' : 'text-emerald-700'}">
-                ${a.isolation_forest.num_outliers} of ${a.num_windows} windows
-              </span>
-            </div>
-          `;
-        } else if (activeMethod === 'nist_800_90b' && a.nist_health) {
+        if (a.nist_health) {
           const nh = a.nist_health;
-          methodMetricsHtml = `
+          methodMetricsHtml += `
             <div class="space-y-1">
               <div class="flex justify-between">
                 <span class="text-slate-600 font-medium">NIST SP 800-90B Health Score</span>
@@ -1739,19 +1750,25 @@
               </div>
             </div>
           `;
-        } else {
-          const dispPct = Math.min(100, Math.max(0, (a.dispersion_score / dispScaleMax) * 100));
-          const dispMarkPct = Math.min(98, Math.max(2, (dispThresh / dispScaleMax) * 100));
-          methodMetricsHtml = `
-            <div class="space-y-1">
+        }
+        if (activeMethod === 'isolation_forest' && a.isolation_forest) {
+          const inlierPct = Math.min(100, Math.max(0, a.isolation_forest.inlier_score));
+          methodMetricsHtml += `
+            <div class="space-y-1 pt-1 border-t border-slate-100">
               <div class="flex justify-between">
-                <span class="text-slate-600 font-medium">KMeans Dispersion (Target &ge; ${dispThresh.toFixed(1)})</span>
-                <span class="font-mono font-bold ${a.passes_dispersion ? 'text-emerald-700' : 'text-red-700'}">${a.dispersion_score.toFixed(1)}</span>
+                <span class="text-slate-600 font-medium">Second option &middot; Isolation Forest inliers (Target &ge; 85.0%)</span>
+                <span class="font-mono font-bold ${a.passes_isolation_forest ? 'text-emerald-700' : 'text-red-700'}">${a.isolation_forest.inlier_score.toFixed(1)}%</span>
               </div>
               <div class="relative w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full rounded-full ${a.passes_dispersion ? 'bg-emerald-500' : 'bg-red-500'}" style="width: ${dispPct}%"></div>
-                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-900" style="left: ${dispMarkPct}%" title="Gate Threshold"></div>
+                <div class="h-full rounded-full ${a.passes_isolation_forest ? 'bg-emerald-500' : 'bg-red-500'}" style="width: ${inlierPct}%"></div>
+                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-900" style="left: 85%" title="Gate Threshold (85%)"></div>
               </div>
+            </div>
+            <div class="p-2 rounded-lg bg-slate-100/80 text-[10px] flex justify-between">
+              <span class="text-slate-500 font-semibold">Flagged Anomalous Windows:</span>
+              <span class="font-mono font-bold ${a.isolation_forest.num_outliers > 0 ? 'text-amber-700' : 'text-emerald-700'}">
+                ${a.isolation_forest.num_outliers} of ${a.num_windows} windows
+              </span>
             </div>
           `;
         }
@@ -1796,13 +1813,13 @@
 
         // Table row
         let gateCell = '';
-        if (activeMethod === 'isolation_forest' && a.isolation_forest) {
-          gateCell = `<td class="py-3 px-3 text-right font-mono font-bold ${a.passes_isolation_forest ? 'text-slate-800' : 'text-red-600'}">${a.isolation_forest.inlier_score.toFixed(1)}% inliers</td>`;
-        } else if (activeMethod === 'nist_800_90b' && a.nist_health) {
+        if (a.nist_health) {
           const nh = a.nist_health;
-          gateCell = `<td class="py-3 px-3 text-right font-mono font-bold ${a.passes_nist ? 'text-slate-800' : 'text-red-600'}">RCT:${nh.rct_max_run}/${nh.rct_cutoff} | APT:${nh.apt_max_count}/${nh.apt_cutoff}</td>`;
-        } else {
-          gateCell = `<td class="py-3 px-3 text-right font-mono font-bold ${a.passes_dispersion ? 'text-slate-800' : 'text-red-600'}">${a.dispersion_score.toFixed(2)}</td>`;
+          let inner = `RCT:${nh.rct_max_run}/${nh.rct_cutoff} | APT:${nh.apt_max_count}/${nh.apt_cutoff}`;
+          if (activeMethod === 'isolation_forest' && a.isolation_forest) {
+            inner += `<div class="${a.passes_isolation_forest ? 'text-slate-500' : 'text-red-600'} font-semibold">${a.isolation_forest.inlier_score.toFixed(1)}% inliers</div>`;
+          }
+          gateCell = `<td class="py-3 px-3 text-right font-mono font-bold ${(a.passes_nist && (a.passes_isolation_forest !== false)) ? 'text-slate-800' : 'text-red-600'}">${inner}</td>`;
         }
 
         const tr = document.createElement('tr');
@@ -1898,44 +1915,38 @@
       const ctxS = document.getElementById('canvas-scatter').getContext('2d');
       if (appState.chartInstances.scatter) appState.chartInstances.scatter.destroy();
 
-      const c0 = chartInfo.clusters.points.filter(p => p.cluster === 0);
-      const c1 = chartInfo.clusters.points.filter(p => p.cluster === 1);
-      const centres = chartInfo.clusters.centres;
+      const wins = chartInfo.windows;
+      const normalPts = wins.points.filter(p => p.flagged === 0);
+      const flaggedPts = wins.points.filter(p => p.flagged === 1);
+      const isoOn = (appState.analysisMethod === 'isolation_forest');
 
-      const isIso = (appState.analysisMethod === 'isolation_forest');
-      const label0 = isIso ? 'Inlier Windows (Normal Noise)' : 'Cluster 1 Windows';
-      const label1 = isIso ? 'Outlier Windows (Flagged Anomalies)' : 'Cluster 2 Windows';
-      const color0 = isIso ? '#10B981' : '#2563EB';
-      const color1 = isIso ? '#EF4444' : '#F59E0B';
-      const centerLabel = isIso ? 'Feature Centroid' : 'Centroids';
+      const scatterSets = [{
+        label: isoOn ? 'Normal Windows (Inliers)' : '64-byte Windows',
+        data: normalPts,
+        backgroundColor: isoOn ? '#10B981' : '#2563EB',
+        pointRadius: 4,
+      }];
+      if (isoOn) {
+        scatterSets.push({
+          label: 'Flagged by Isolation Forest',
+          data: flaggedPts,
+          backgroundColor: '#EF4444',
+          pointRadius: 6,
+        });
+      }
+      scatterSets.push({
+        label: 'Ideal random centre',
+        data: [wins.ideal],
+        backgroundColor: '#0F172A',
+        borderColor: '#0F172A',
+        borderWidth: 2,
+        pointStyle: 'crossRot',
+        pointRadius: 9,
+      });
 
       appState.chartInstances.scatter = new Chart(ctxS, {
         type: 'scatter',
-        data: {
-          datasets: [
-            {
-              label: label0,
-              data: c0,
-              backgroundColor: color0,
-              pointRadius: 4,
-            },
-            {
-              label: label1,
-              data: c1,
-              backgroundColor: color1,
-              pointRadius: isIso ? 6 : 4,
-            },
-            {
-              label: centerLabel,
-              data: centres,
-              backgroundColor: '#0F172A',
-              borderColor: '#0F172A',
-              borderWidth: 2,
-              pointStyle: 'crossRot',
-              pointRadius: 9,
-            }
-          ]
-        },
+        data: { datasets: scatterSets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -1959,6 +1970,7 @@
         const data = await res.json();
         if (res.ok) {
           renderVault(data);
+          if (appState.gcmAutoRun) { appState.gcmAutoRun = false; runGcmTrace(false); }
           document.getElementById('badge-vault').classList.remove('hidden');
           showToast("Cryptographic keys derived via RFC 5869 HKDF-SHA256.", "success");
         } else {
@@ -2038,6 +2050,12 @@
     }
 
     function renderVault(data) {
+      // New keys -> clear the old walkthrough (it belongs to the previous key) and play a fresh one after deriving.
+      if (appState.gcmVaultSalt !== data.salt_hex) {
+        appState.gcmVaultSalt = data.salt_hex;
+        resetGcmStage();
+        appState.gcmAutoRun = true;
+      }
       document.getElementById('vault-derivation-meta').textContent = `Derived from: ${data.passing_sources.join(', ')} | IKM: ${data.ikm_size_bytes.toLocaleString()} bytes (${data.ikm_size_bits.toLocaleString()} bits)`;
       
       document.getElementById('field-salt').textContent = data.salt_hex;
@@ -2050,7 +2068,10 @@
 
       document.getElementById('field-gcm-nonce').textContent = data.gcm_nonce_96_hex;
       document.getElementById('field-gcm-cipher').textContent = data.gcm_ciphertext_hex;
-      document.getElementById('field-gcm-plain').textContent = data.gcm_decrypted_text;
+      if (!gcmState.trace && data.gcm_verified) {
+        gcmSetBadge('ok');
+        gcmSetResult('ok', data.gcm_decrypted_text);
+      }
 
       document.getElementById('vault-keys-card').classList.remove('hidden');
       document.getElementById('vault-gcm-card').classList.remove('hidden');
@@ -2083,33 +2104,504 @@
       }
     }
 
-    async function verifyCustomGcm() {
+    // --- AES-256-GCM LIVE VISUALISER ------------------------------------------------------
+    // Every value shown here is computed by the backend (core/gcm_trace.py) from YOUR derived key
+    // and checked against the real AES-GCM library, so the animation is the real algorithm.
+    const gcmState = { run: 0, skip: false, trace: null, wakers: new Set() };
+    const GCM_SPEED = { slow: 1.8, normal: 1, fast: 0.35 };
+
+    function gcmEsc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function gcmBytes(hex) { return hex ? hex.match(/../g) : []; }
+    function gcmPrintable(v) { return (v >= 32 && v <= 126) ? String.fromCharCode(v) : '·'; }
+    function gcmHue(v) { return Math.round((v / 255) * 300); }
+    function gcmRandHex(n) { let s = ''; for (let i = 0; i < n; i++) s += Math.floor(Math.random() * 16).toString(16); return s; }
+    function gcmHexToText(hex) {
+      try { return new TextDecoder('utf-8').decode(Uint8Array.from(gcmBytes(hex).map(h => parseInt(h, 16)))); }
+      catch (e) { return ''; }
+    }
+    function gcmCaption(html) { const el = document.getElementById('gcm-caption'); if (el) el.innerHTML = html; }
+
+    function gcmSleep(ms, run) {
+      return new Promise((resolve, reject) => {
+        if (run !== gcmState.run) { reject(new Error('gcm-cancelled')); return; }
+        const factor = gcmState.skip ? 0 : (GCM_SPEED[document.getElementById('gcm-speed').value] || 1);
+        if (factor === 0) { resolve(); return; }
+        const w = {};
+        const done = () => {
+          gcmState.wakers.delete(w);
+          if (run !== gcmState.run) reject(new Error('gcm-cancelled')); else resolve();
+        };
+        w.timer = setTimeout(done, ms * factor);
+        w.finish = () => { clearTimeout(w.timer); done(); };
+        gcmState.wakers.add(w);
+      });
+    }
+
+    function gcmCancelAll() {
+      gcmState.run++;
+      gcmState.skip = false;
+      Array.from(gcmState.wakers).forEach(w => w.finish());
+    }
+
+    function skipGcm() {
+      gcmState.skip = true;
+      Array.from(gcmState.wakers).forEach(w => w.finish());
+    }
+
+    function replayGcm() {
+      if (!gcmState.trace) { showToast("Run Encrypt & Verify first, then you can replay it.", "info"); return; }
+      gcmPlayTrace(gcmState.trace);
+    }
+
+    function gcmSetBadge(kind) {
+      const b = document.getElementById('gcm-badge');
+      if (!b) return;
+      const map = {
+        wait: ['bg-slate-100 text-slate-700 border border-slate-200', 'Waiting'],
+        run: ['bg-blue-100 text-blue-800 border border-blue-200', 'Running live&hellip;'],
+        ok: ['bg-emerald-100 text-emerald-800 border border-emerald-200', '&check; GCM Verified'],
+        bad: ['bg-red-100 text-red-800 border border-red-200', '&times; Tampering Detected &mdash; Tag Rejected'],
+      };
+      b.className = `px-3 py-1 text-xs font-bold rounded-full shrink-0 ${map[kind][0]}`;
+      b.innerHTML = map[kind][1];
+    }
+
+    function gcmSetResult(kind, plainText) {
+      const box = document.getElementById('gcm-result-box');
+      const plain = document.getElementById('field-gcm-plain');
+      const flag = document.getElementById('gcm-result-flag');
+      if (!box) return;
+      if (kind === 'ok') {
+        box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        plain.textContent = plainText;
+        flag.className = 'text-xs text-emerald-700 font-bold';
+        flag.innerHTML = '&check; Tag &amp; Plaintext Validated';
+      } else if (kind === 'bad') {
+        box.className = 'p-3 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        plain.textContent = '— withheld —';
+        flag.className = 'text-xs text-red-700 font-bold';
+        flag.innerHTML = '&times; Tag mismatch: decryption refused';
+      } else {
+        box.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        plain.textContent = '…';
+        flag.className = 'text-xs text-slate-500 font-bold';
+        flag.textContent = 'Waiting for the walkthrough';
+      }
+    }
+
+    function resetGcmStage() {
+      gcmCancelAll();
+      gcmState.trace = null;
+      const stage = document.getElementById('gcm-stage');
+      if (stage) {
+        stage.innerHTML = '<div class="p-6 rounded-2xl border-2 border-dashed border-slate-200 text-center text-xs text-slate-500">Press <b>Encrypt &amp; Verify Message</b> to watch AES-256-GCM lock and unlock your message, step by step.</div>';
+      }
+      gcmCaption('Press <b>Encrypt &amp; Verify Message</b> to watch AES-256-GCM work step by step.');
+      gcmSetBadge('wait');
+      gcmSetResult('wait');
+      const n = document.getElementById('field-gcm-nonce'); if (n) n.textContent = '…';
+      const c = document.getElementById('field-gcm-cipher'); if (c) c.textContent = '…';
+    }
+
+    // ---- small building blocks ----
+    function gcmSetCell(cell, hx) {
+      const v = parseInt(hx, 16);
+      cell.dataset.hex = hx;
+      if (!cell.classList.contains('nonce') && !cell.classList.contains('ctr')) {
+        cell.style.background = `hsl(${gcmHue(v)}, 80%, 90%)`;
+        cell.style.borderColor = `hsl(${gcmHue(v)}, 55%, 62%)`;
+      }
+      const hxEl = cell.querySelector('.hx'); if (hxEl) hxEl.textContent = hx;
+      const chEl = cell.querySelector('.ch'); if (chEl) chEl.textContent = gcmPrintable(v);
+    }
+
+    function gcmCell(hx, withChar) {
+      const el = document.createElement('div');
+      el.className = 'gcm-cell' + (withChar ? '' : ' no-char');
+      el.innerHTML = (withChar ? '<span class="ch"></span>' : '') + '<span class="hx"></span>';
+      gcmSetCell(el, hx);
+      return el;
+    }
+
+    function gcmRowEl(label, hexStr, opts = {}) {
+      const row = document.createElement('div');
+      row.className = 'gcm-row';
+      const lab = document.createElement('div');
+      lab.className = 'gcm-rowlabel';
+      lab.innerHTML = label;
+      const wrap = document.createElement('div');
+      wrap.className = 'gcm-cells';
+      const cells = gcmBytes(hexStr).map((hx, i) => {
+        const c = gcmCell(hx, !!opts.chars);
+        const kind = opts.kinds ? opts.kinds(i) : '';
+        if (kind) { c.classList.add(kind); c.style.background = ''; c.style.borderColor = ''; }
+        wrap.appendChild(c);
+        return c;
+      });
+      row.appendChild(lab);
+      row.appendChild(wrap);
+      return { row, cells, wrap };
+    }
+
+    function gcmStepEl(num, title, desc) {
+      const el = document.createElement('div');
+      el.className = 'gcm-step rounded-2xl border-2 border-slate-200 p-4 space-y-3 bg-white';
+      el.innerHTML = `
+        <div class="flex items-start gap-3">
+          <span class="gcm-num">${num}</span>
+          <div>
+            <div class="text-sm font-bold text-slate-900">${title}</div>
+            <p class="text-[11px] text-slate-500 mt-0.5">${desc}</p>
+          </div>
+        </div>
+        <div class="gcm-body space-y-2.5"></div>`;
+      return el;
+    }
+
+    function gcmActivate(stepEl) {
+      document.querySelectorAll('#gcm-stage .gcm-step.active').forEach(e => { e.classList.remove('active'); e.classList.add('done'); });
+      stepEl.classList.add('active');
+      if (!gcmState.skip) stepEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function gcmLine(html) {
+      const el = document.createElement('div');
+      el.className = 'gcm-line';
+      el.innerHTML = html;
+      return el;
+    }
+
+    async function gcmShowCells(cells, run, perMs = 12) {
+      for (const c of cells) { c.classList.add('show'); await gcmSleep(perMs, run); }
+    }
+
+    function gcmShowNow(cells) { cells.forEach(c => c.classList.add('show')); }
+
+    async function gcmScrambleCells(cells, finalHex, run) {
+      const finals = gcmBytes(finalHex);
+      cells.forEach(c => c.classList.add('show'));
+      for (let n = 0; n < 7; n++) {
+        cells.forEach(c => gcmSetCell(c, gcmRandHex(2)));
+        await gcmSleep(45, run);
+      }
+      cells.forEach((c, i) => gcmSetCell(c, finals[i]));
+    }
+
+    async function gcmScrambleText(el, finalText, run) {
+      el.parentElement.classList.add('show');
+      for (let n = 0; n < 6; n++) {
+        el.textContent = gcmRandHex(finalText.length);
+        await gcmSleep(40, run);
+      }
+      el.textContent = finalText;
+    }
+
+    function gcmBitRow(label, byteVal) {
+      const row = document.createElement('div');
+      row.className = 'gcm-row';
+      row.innerHTML = `<div class="gcm-rowlabel">${label}</div>`;
+      const wrap = document.createElement('div');
+      wrap.className = 'gcm-cells';
+      const bits = [];
+      for (let i = 7; i >= 0; i--) {
+        const bit = (byteVal >> i) & 1;
+        const b = document.createElement('div');
+        b.className = 'gcm-bit' + (bit ? ' one' : '');
+        b.textContent = bit;
+        wrap.appendChild(b);
+        bits.push(b);
+      }
+      row.appendChild(wrap);
+      const hex = document.createElement('div');
+      hex.className = 'mono text-[11px] font-bold text-slate-600 ml-1';
+      hex.textContent = '0x' + byteVal.toString(16).padStart(2, '0');
+      row.appendChild(hex);
+      return { row, bits };
+    }
+
+    // ---- the walkthrough ----
+    async function gcmPlay(t, run) {
+      const stage = document.getElementById('gcm-stage');
+      stage.innerHTML = '';
+      const enc = t.encrypt, dec = t.decrypt;
+      const blocks = enc.blocks;
+      const nonceHex = t.nonce_hex;
+      const tampered = dec.tampered;
+
+      gcmSetBadge('run');
+      gcmSetResult('wait');
+      document.getElementById('field-gcm-nonce').textContent = '…';
+      document.getElementById('field-gcm-cipher').textContent = '…';
+
+      // Build every step first (dimmed) so the page does not jump around while animating.
+      const s1 = gcmStepEl(1, 'The message becomes bytes', 'Your text is split into 16-byte blocks. Each cell shows the character on top and its byte value below.');
+      const s2 = gcmStepEl(2, 'Build one counter block per message block', 'A counter block is the 12-byte nonce (blue, random, used once) followed by a 4-byte counter (amber). Counter 1 is kept for the tag, so messages start at 2.');
+      const s3 = gcmStepEl(3, 'AES-256 turns each counter block into a keystream', 'Your secret AES key scrambles every counter block into 16 unpredictable bytes. Without the key nobody can produce these bytes.');
+      const s4 = gcmStepEl(4, 'XOR the message with the keystream = ciphertext', 'XOR flips a message bit wherever the keystream bit is 1. The result looks like random noise (notice the colours are no longer grouped).');
+      const s5 = gcmStepEl(5, 'GHASH builds the 128-bit authentication tag', 'The tag is a fingerprint of the ciphertext made with a secret value H. Change even one bit of the ciphertext and the tag changes completely.');
+      const s6 = gcmStepEl(6, 'Receiver recomputes the tag and compares', tampered
+        ? 'Test mode: one bit of the ciphertext is flipped on its way to the receiver, like an attacker editing the message.'
+        : 'The receiver gets the nonce, ciphertext and tag. It rebuilds the tag from the ciphertext and checks that both tags are identical.');
+      const s7 = gcmStepEl(7, tampered ? 'Decryption is refused' : 'Decrypt: XOR the ciphertext with the same keystream',
+        tampered ? 'Because the tags differ, GCM never releases any plaintext.' : 'XOR is its own inverse, so the same keystream turns the ciphertext back into your message.');
+      [s1, s2, s3, s4, s5, s6, s7].forEach(s => stage.appendChild(s));
+      const body = s => s.querySelector('.gcm-body');
+
+      // ---- Step 1 ----
+      const r1 = blocks.map(b => gcmRowEl(`Block ${b.index}`, b.plain_hex, { chars: true }));
+      r1.forEach(r => body(s1).appendChild(r.row));
+      gcmActivate(s1);
+      gcmCaption(`<b>Step 1.</b> Turning your ${t.message_bytes}-byte message into ${t.num_blocks} block(s) of bytes.`);
+      for (const r of r1) { await gcmShowCells(r.cells, run, 12); await gcmSleep(120, run); }
+      await gcmSleep(250, run);
+
+      // ---- Step 2 ----
+      const r2 = blocks.map(b => gcmRowEl(`Counter ${b.counter_value}`, b.counter_block_hex, { kinds: i => (i < 12 ? 'nonce' : 'ctr') }));
+      r2.forEach(r => body(s2).appendChild(r.row));
+      gcmActivate(s2);
+      gcmCaption(`<b>Step 2.</b> Nonce <span class="mono">${nonceHex}</span> + counter, one counter block for every message block.`);
+      for (const r of r2) { await gcmShowCells(r.cells, run, 14); await gcmSleep(120, run); }
+      await gcmSleep(250, run);
+
+      // ---- Step 3 ----
+      gcmActivate(s3);
+      const r3 = blocks.map(b => {
+        const r = gcmRowEl(`Keystream ${b.index}`, b.keystream_hex, {});
+        const chip = document.createElement('span');
+        chip.className = 'gcm-aes';
+        chip.innerHTML = '&#128273; AES-256';
+        r.row.insertBefore(chip, r.wrap);
+        r.chip = chip;
+        body(s3).appendChild(r.row);
+        return r;
+      });
+      for (let i = 0; i < r3.length; i++) {
+        gcmCaption(`<b>Step 3.</b> AES-256 encrypts counter block ${blocks[i].counter_value} with your secret key &rarr; 16 keystream bytes.`);
+        r3[i].chip.classList.add('busy');
+        await gcmScrambleCells(r3[i].cells, blocks[i].keystream_hex, run);
+        r3[i].chip.classList.remove('busy');
+        await gcmSleep(150, run);
+      }
+      await gcmSleep(200, run);
+
+      // ---- Step 4 ----
+      gcmActivate(s4);
+      const first = blocks[0];
+      const pB = parseInt(first.plain_hex.slice(0, 2), 16);
+      const kB = parseInt(first.keystream_hex.slice(0, 2), 16);
+      const cB = parseInt(first.cipher_hex.slice(0, 2), 16);
+      gcmCaption(`<b>Step 4.</b> Zoom into the very first byte: <span class="mono">${first.plain_hex.slice(0, 2)}</span> XOR <span class="mono">${first.keystream_hex.slice(0, 2)}</span> = <span class="mono">${first.cipher_hex.slice(0, 2)}</span>, bit by bit.`);
+      const demoBox = document.createElement('div');
+      demoBox.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5';
+      demoBox.innerHTML = '<div class="text-[10px] font-bold text-slate-500 uppercase">First byte, bit by bit (same bit &rarr; 0, different bits &rarr; 1)</div>';
+      const bm = gcmBitRow(`Message '${gcmEsc(gcmPrintable(pB))}'`, pB);
+      const bk = gcmBitRow('&oplus; Keystream', kB);
+      const bc = gcmBitRow('= Ciphertext', cB);
+      [bm, bk, bc].forEach(b => demoBox.appendChild(b.row));
+      body(s4).appendChild(demoBox);
+      bm.bits.concat(bk.bits).forEach(b => b.classList.add('show'));
+      await gcmSleep(500, run);
+      for (let i = 0; i < 8; i++) {
+        bm.bits[i].classList.add('flash-bit'); bk.bits[i].classList.add('flash-bit');
+        bc.bits[i].classList.add('show', 'res');
+        await gcmSleep(170, run);
+        bm.bits[i].classList.remove('flash-bit'); bk.bits[i].classList.remove('flash-bit');
+      }
+      await gcmSleep(300, run);
+
+      gcmCaption('<b>Step 4.</b> Doing the same XOR for every byte of every block.');
+      const r4 = blocks.map(b => {
+        const m = gcmRowEl('Message', b.plain_hex, { chars: true });
+        const k = gcmRowEl('&oplus; Keystream', b.keystream_hex, {});
+        const c = gcmRowEl('= Ciphertext', b.cipher_hex, {});
+        const g = document.createElement('div');
+        g.className = 'p-2.5 rounded-xl border border-slate-200 space-y-1.5';
+        g.innerHTML = `<div class="text-[10px] font-bold text-slate-500 uppercase">Block ${b.index}</div>`;
+        [m, k, c].forEach(x => g.appendChild(x.row));
+        body(s4).appendChild(g);
+        return { m, k, c };
+      });
+      for (const g of r4) {
+        gcmShowNow(g.m.cells); gcmShowNow(g.k.cells);
+        for (let i = 0; i < g.c.cells.length; i++) {
+          [g.m.cells[i], g.k.cells[i], g.c.cells[i]].forEach(x => x.classList.add('flash'));
+          g.c.cells[i].classList.add('show');
+          await gcmSleep(45, run);
+          [g.m.cells[i], g.k.cells[i], g.c.cells[i]].forEach(x => x.classList.remove('flash'));
+        }
+        await gcmSleep(150, run);
+      }
+      document.getElementById('field-gcm-nonce').textContent = nonceHex;
+      await gcmSleep(200, run);
+
+      // ---- Step 5 ----
+      gcmActivate(s5);
+      gcmCaption('<b>Step 5.</b> GHASH walks over the ciphertext blocks and mixes each one with the secret value H.');
+      const lines = [];
+      const addLine = (labelHtml, valueHex) => {
+        const el = gcmLine(`<span class="text-slate-500">${labelHtml}</span> <span class="v text-slate-900 font-bold"></span>`);
+        body(s5).appendChild(el);
+        lines.push({ el, v: el.querySelector('.v'), hex: valueHex });
+      };
+      addLine('H = AES-256(key, 128 zero bits) =', enc.h_hex);
+      enc.ghash_steps.forEach((st, i) => {
+        const isLen = i === enc.ghash_steps.length - 1;
+        addLine(isLen ? `Length block <span class="text-slate-400">(${st.block_hex})</span> &rarr; Y = (Y &oplus; length) &times; H =`
+                      : `${gcmEsc(st.label)} &rarr; Y = (Y &oplus; C${i + 1}) &times; H =`, st.y_hex);
+      });
+      addLine('AES-256(key, nonce ‖ 00000001) =', enc.ej0_hex);
+      for (const l of lines) { await gcmScrambleText(l.v, l.hex, run); await gcmSleep(160, run); }
+
+      const tagRow = gcmRowEl('Tag = Y &oplus; AES(...)', enc.tag_hex, {});
+      body(s5).appendChild(tagRow.row);
+      gcmCaption('<b>Step 5.</b> Final Y &oplus; the AES value = the 16-byte (128-bit) authentication tag.');
+      await gcmScrambleCells(tagRow.cells, enc.tag_hex, run);
+      tagRow.cells.forEach(c => { c.style.background = '#FEF3C7'; c.style.borderColor = '#F59E0B'; });
+      const wire = document.createElement('div');
+      wire.className = 'p-2.5 rounded-xl bg-slate-900 text-[11px] mono break-all leading-relaxed';
+      wire.innerHTML = `<span class="text-slate-400">Sent over the wire:</span> <span class="text-blue-300">${nonceHex}</span> <span class="text-slate-500">&#8214;</span> <span class="text-emerald-300">${enc.ciphertext_hex}</span> <span class="text-slate-500">&#8214;</span> <span class="text-amber-300">${enc.tag_hex}</span>`;
+      body(s5).appendChild(wire);
+      document.getElementById('field-gcm-cipher').textContent = enc.wire_hex;
+      await gcmSleep(500, run);
+
+      // ---- Step 6 ----
+      gcmActivate(s6);
+      const changedIdx = tampered ? gcmBytes(dec.received_cipher_hex).findIndex((h, i) => h !== gcmBytes(enc.ciphertext_hex)[i]) : -1;
+      if (tampered) {
+        gcmCaption('<b>Step 6.</b> &#9888; An attacker flips <b>one single bit</b> of the ciphertext before it reaches the receiver.');
+        const cd = gcmRowEl('Received', dec.received_cipher_hex.slice(0, 32), {});
+        body(s6).appendChild(cd.row);
+        await gcmShowCells(cd.cells, run, 10);
+        if (changedIdx >= 0 && changedIdx < cd.cells.length) {
+          cd.cells[changedIdx].classList.add('bad');
+          const note = document.createElement('div');
+          note.className = 'text-[11px] font-semibold text-red-700';
+          note.innerHTML = `Byte ${changedIdx + 1} changed: <span class="mono">${gcmBytes(enc.ciphertext_hex)[changedIdx]}</span> &rarr; <span class="mono">${gcmBytes(dec.received_cipher_hex)[changedIdx]}</span> (a single bit).`;
+          body(s6).appendChild(note);
+        }
+        await gcmSleep(500, run);
+      }
+      gcmCaption('<b>Step 6.</b> The receiver runs GHASH over the ciphertext it received and rebuilds the tag.');
+      const gh = gcmLine('<span class="text-slate-500">Recomputing the tag from the received ciphertext&hellip;</span> <span class="v text-slate-900 font-bold"></span>');
+      body(s6).appendChild(gh);
+      await gcmScrambleText(gh.querySelector('.v'), dec.recomputed_tag_hex.slice(0, 16) + '…', run);
+      const recv = gcmRowEl('Tag received', dec.received_tag_hex, {});
+      const calc = gcmRowEl('Tag recomputed', dec.recomputed_tag_hex, {});
+      body(s6).appendChild(recv.row);
+      body(s6).appendChild(calc.row);
+      await gcmShowCells(recv.cells, run, 18);
+      await gcmShowCells(calc.cells, run, 18);
+      await gcmSleep(250, run);
+      gcmCaption('<b>Step 6.</b> Comparing the two tags byte by byte&hellip;');
+      let matches = 0;
+      const rb = gcmBytes(dec.received_tag_hex), cb = gcmBytes(dec.recomputed_tag_hex);
+      for (let i = 0; i < 16; i++) {
+        const same = rb[i] === cb[i];
+        if (same) matches++;
+        recv.cells[i].classList.add(same ? 'ok' : 'bad');
+        calc.cells[i].classList.add(same ? 'ok' : 'bad');
+        await gcmSleep(70, run);
+      }
+      const verdict = document.createElement('div');
+      verdict.className = 'p-2.5 rounded-xl text-xs font-bold ' + (dec.tag_valid ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-red-50 border border-red-200 text-red-800');
+      verdict.innerHTML = dec.tag_valid
+        ? `&check; ${matches}/16 tag bytes match &mdash; the ciphertext is exactly what the sender produced.`
+        : `&times; Only ${matches}/16 tag bytes match, although just ONE ciphertext bit changed. That avalanche is why tampering cannot go unnoticed.`;
+      body(s6).appendChild(verdict);
+      await gcmSleep(500, run);
+
+      // ---- Step 7 ----
+      if (dec.tag_valid) {
+        gcmActivate(s7);
+        gcmCaption('<b>Step 7.</b> The tags match, so the receiver XORs the ciphertext with the same keystream to get the message back.');
+        const r7 = dec.blocks.map(b => {
+          const c = gcmRowEl('Ciphertext', b.cipher_hex, {});
+          const k = gcmRowEl('&oplus; Keystream', b.keystream_hex, {});
+          const p = gcmRowEl('= Message', b.plain_hex, { chars: true });
+          const g = document.createElement('div');
+          g.className = 'p-2.5 rounded-xl border border-slate-200 space-y-1.5';
+          g.innerHTML = `<div class="text-[10px] font-bold text-slate-500 uppercase">Block ${b.index}</div>`;
+          [c, k, p].forEach(x => g.appendChild(x.row));
+          body(s7).appendChild(g);
+          return { c, k, p };
+        });
+        for (const g of r7) {
+          gcmShowNow(g.c.cells); gcmShowNow(g.k.cells);
+          for (let i = 0; i < g.p.cells.length; i++) {
+            [g.c.cells[i], g.k.cells[i], g.p.cells[i]].forEach(x => x.classList.add('flash'));
+            g.p.cells[i].classList.add('show');
+            await gcmSleep(40, run);
+            [g.c.cells[i], g.k.cells[i], g.p.cells[i]].forEach(x => x.classList.remove('flash'));
+          }
+          await gcmSleep(120, run);
+        }
+        const final = document.createElement('div');
+        final.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-medium';
+        final.innerHTML = `Decrypted message: <b class="mono">${gcmEsc(dec.plaintext_text)}</b>`;
+        body(s7).appendChild(final);
+        s6.classList.add('done');
+        s7.classList.remove('active'); s7.classList.add('done');
+        gcmSetBadge('ok');
+        gcmSetResult('ok', dec.plaintext_text);
+        gcmCaption('<b>Done.</b> AES-256-GCM encrypted and decrypted your message, and the tag proved nothing was changed.');
+      } else {
+        s6.classList.remove('active'); s6.classList.add('fail');
+        gcmActivate(s7);
+        s7.classList.remove('active'); s7.classList.add('fail');
+        gcmCaption('<b>Step 7.</b> The tags differ, so the receiver <b>refuses to decrypt</b>.');
+        const wrongText = gcmHexToText(dec.withheld_hex || '');
+        const lock = document.createElement('div');
+        lock.className = 'p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 space-y-1.5';
+        lock.innerHTML = `
+          <div class="font-bold">&#128274; Plaintext withheld &mdash; nothing is released to the application.</div>
+          <div>Without the tag check, the flipped bit would have silently changed your message into:
+            <b class="mono line-through">${gcmEsc(wrongText)}</b>
+            &mdash; the encryption alone hides the message but does <u>not</u> detect edits. The authentication tag is what catches them.</div>`;
+        body(s7).appendChild(lock);
+        gcmSetBadge('bad');
+        gcmSetResult('bad');
+        gcmCaption('<b>Done.</b> Tampering detected: AES-GCM rejected the modified ciphertext and released no plaintext.');
+      }
+    }
+
+    async function gcmPlayTrace(t) {
+      gcmCancelAll();
+      const run = gcmState.run;
+      try {
+        await gcmPlay(t, run);
+      } catch (e) {
+        if (e && e.message !== 'gcm-cancelled') console.error(e);
+      }
+    }
+
+    async function runGcmTrace(tamper) {
       const msg = document.getElementById('input-gcm-test').value.trim();
       if (!msg) {
         showToast("Enter a message to encrypt and verify.", "error");
         return;
       }
-      const btn = document.getElementById('btn-verify-gcm');
-      btn.disabled = true;
+      const btns = ['btn-verify-gcm', 'btn-tamper-gcm'].map(id => document.getElementById(id));
+      btns.forEach(b => { if (b) b.disabled = true; });
+      let data = null;
       try {
-        const res = await fetch('/api/verify-gcm', {
+        const res = await fetch('/api/gcm-trace', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ plaintext: msg })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plaintext: msg, tamper: !!tamper })
         });
-        const data = await res.json();
-        if (res.ok && data.success) {
-          document.getElementById('field-gcm-nonce').textContent = data.gcm_nonce_96_hex;
-          document.getElementById('field-gcm-cipher').textContent = data.gcm_ciphertext_hex;
-          document.getElementById('field-gcm-plain').textContent = data.gcm_decrypted_text;
-          showToast("AES-256-GCM authenticated encrypt/decrypt verified!", "success");
-        } else {
-          showToast(data.detail || "Verification failed.", "error");
+        data = await res.json();
+        if (!res.ok || !data.success) {
+          showToast(data.detail || "Could not run the AES-GCM walkthrough.", "error");
+          data = null;
         }
       } catch (e) {
         showToast(e.message, "error");
       } finally {
-        btn.disabled = false;
+        btns.forEach(b => { if (b) b.disabled = false; });
+      }
+      if (data) {
+        gcmState.trace = data;
+        await gcmPlayTrace(data);
       }
     }
 

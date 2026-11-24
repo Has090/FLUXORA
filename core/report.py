@@ -20,7 +20,6 @@ def _fmt(value: Any, digits: int = 4) -> str:
 def build_report(
     analyses: List[Dict[str, Any]],
     min_entropy_threshold: float,
-    dispersion_threshold: float,
     window_size: int,
     simulated: Optional[List[str]] = None,
     vault: Optional[Dict[str, Any]] = None,
@@ -39,17 +38,17 @@ def build_report(
     lines.append("## 1. Entropy sources and security gate")
     lines.append("")
     
-    if method == "nist_800_90b":
-        method_desc = "Option 5: NIST SP 800-90B Continuous Health Tests (Repetition Count Test & Adaptive Proportion Test) [DEFAULT]"
-    elif method == "isolation_forest":
-        method_desc = "Option 1: Isolation Forest Anomaly Detection (Unsupervised ML Inlier Gating)"
-    else:
-        method_desc = "Legacy KMeans (k=2) Dispersion Gate"
-
-    lines.append(f"Gate Method: **{method_desc}**")
+    use_iso = method == "isolation_forest"
     lines.append(
-        f"Gate thresholds: min-entropy >= {min_entropy_threshold} bits/byte, "
-        f"KMeans (k=2) dispersion >= {dispersion_threshold}, window size = {window_size} bytes."
+        "Default gatekeeper (always on): **NIST SP 800-90B Continuous Health Tests "
+        "(Repetition Count Test & Adaptive Proportion Test)**"
+    )
+    if use_iso:
+        lines.append("Second option enabled: **Isolation Forest anomaly detection** (source must also keep >= 85% inlier windows)")
+    else:
+        lines.append("Second option (Isolation Forest): not enabled in this session")
+    lines.append(
+        f"Gate thresholds: min-entropy >= {min_entropy_threshold} bits/byte, window size = {window_size} bytes."
     )
     lines.append("")
     if analyses:
@@ -61,15 +60,11 @@ def build_report(
         for r in analyses:
             name = r["source"] + (" (SIMULATED)" if r["source"] in simulated else "")
             
-            # Format gate metric depending on method
-            if r.get("nist_health") and method == "nist_800_90b":
-                nh = r["nist_health"]
-                gate_str = f"RCT {nh['rct_max_run']}/{nh['rct_cutoff']}, APT {nh['apt_max_count']}/{nh['apt_cutoff']}"
-            elif r.get("isolation_forest") and method == "isolation_forest":
-                iso = r["isolation_forest"]
-                gate_str = f"Inliers {iso['inlier_score']}%"
-            else:
-                gate_str = f"Disp {_fmt(r.get('dispersion_score', 0.0), 2)}"
+            # Gate metric: default NIST health tests, plus inliers when the second option is on
+            nh = r["nist_health"]
+            gate_str = f"RCT {nh['rct_max_run']}/{nh['rct_cutoff']}, APT {nh['apt_max_count']}/{nh['apt_cutoff']}"
+            if use_iso and r.get("isolation_forest"):
+                gate_str += f", Inliers {r['isolation_forest']['inlier_score']}%"
 
             lines.append(
                 f"| {name} | {r['num_bytes']} | {_fmt(r['shannon_entropy'])} | {_fmt(r['min_entropy'])} "

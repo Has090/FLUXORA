@@ -149,7 +149,7 @@ def test_export_report_text(app, window):
 
     capture(app, window)
     s = window.state
-    text = report.build_report(s.analyses, s.min_entropy_threshold, s.dispersion_threshold,
+    text = report.build_report(s.analyses, s.min_entropy_threshold,
                                analyzer.WINDOW_SIZE, sorted(s.simulated), s.vault, s.nist_rows, s.exploit)
     assert "Session Report" in text and "Camera" in text and "Microphone" in text
 

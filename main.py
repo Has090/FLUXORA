@@ -7,6 +7,10 @@ Default run:
     python main.py --browser   (Opens in default web browser)
     python main.py --qt        (Legacy Qt5 UI fallback)
     python main.py --selftest  (Headless verification of cryptographic pipeline)
+
+Security gate:
+    The default gatekeeper (NIST SP 800-90B health tests) is always on.
+    python main.py --isolation-forest   (also enable the second option: Isolation Forest)
 """
 
 import os
@@ -32,7 +36,7 @@ def selftest() -> int:
     weak = ingestion.simulate_weak_source(4096)
     ok_step1 = len(packed) == 4096 and weak == bytes(4096)
     print("4096 bytes OK" if ok_step1 else "FAILED")
-    print("2. analyzer + NIST SP 800-90B gate (Option 5 Default) ...", end=" ")
+    print("2. analyzer + default NIST SP 800-90B gate ...", end=" ")
     good_sample = os.urandom(4096)
     results, passing = analyzer.analyze_all_sources(
         {"Webcam Sensor (test)": good_sample, "Covered camera (demo)": weak},
@@ -40,7 +44,7 @@ def selftest() -> int:
     )
     ok_gate = "Webcam Sensor (test)" in passing and "Covered camera (demo)" not in passing
     print({r["source"]: r["verdict"] for r in results})
-    print("2b. analyzer + Isolation Forest gate (Option 1) ...", end=" ")
+    print("2b. default gate + Isolation Forest second option ...", end=" ")
     res_iso, pass_iso = analyzer.analyze_all_sources(
         {"Webcam Sensor (test)": good_sample, "Covered camera (demo)": weak},
         method=analyzer.METHOD_ISOLATION_FOREST,
@@ -176,34 +180,35 @@ def launch_qt() -> int:
 
 def prompt_for_method() -> str:
     """
-    Asks the user if they want Option 1 (Isolation Forest), otherwise defaults
-    to Option 5 (NIST SP 800-90B Health Tests: RCT & APT).
+    The default gatekeeper (NIST SP 800-90B health tests) is always on and is not a choice.
+    Asks whether the optional second gate (Isolation Forest) should be added on top of it.
     """
     from core import analyzer
 
-    # Check command line flags first
+    # Command line flags first
     for arg in sys.argv[1:]:
-        if arg in ("--option1", "--isolation-forest", "-1") or arg.startswith("--method=1") or arg.startswith("--method=isolation"):
+        if arg in ("--isolation-forest", "--second-option", "--option1", "-1") or arg.startswith("--method=isolation"):
             return analyzer.METHOD_ISOLATION_FOREST
-        if arg in ("--option5", "--nist", "-5") or arg.startswith("--method=5") or arg.startswith("--method=nist"):
-            return analyzer.METHOD_NIST_800_90B
 
-    # If stdin is connected to an interactive user, prompt them
+    if "--nist" in sys.argv or "--default-gate" in sys.argv:
+        return analyzer.METHOD_NIST_800_90B
+
+    # If stdin is connected to an interactive user, ask about the second option
     if sys.stdin.isatty():
         print("=" * 64)
-        print(" FLUXORA Entropy Quality Gate Selection")
+        print(" FLUXORA Security Gate")
         print("=" * 64)
-        print(" [1] Option 5 (Default): NIST SP 800-90B Health Tests (RCT & APT)")
-        print(" [2] Option 1: Isolation Forest Anomaly Detection (Unsupervised ML)")
+        print(" Default gatekeeper (always on): NIST SP 800-90B health tests (RCT & APT)")
+        print(" Second option: Isolation Forest (adds an ML anomaly check on top)")
         print("-" * 64)
         try:
-            choice = input("Would you like to use Option 1 (Isolation Forest)? [y/N or 1/2, default=N]: ").strip().lower()
-            if choice in ("y", "yes", "2", "option 1", "opt1", "iso", "isolation"):
-                print(">>> Quality Gate set to: Option 1 (Isolation Forest Anomaly Detection)\n")
+            choice = input("Also enable the second option, Isolation Forest? [y/N, default=N]: ").strip().lower()
+            if choice in ("y", "yes", "iso", "isolation"):
+                print(">>> Gate: default NIST SP 800-90B + Isolation Forest (second option)\n")
                 return analyzer.METHOD_ISOLATION_FOREST
         except (EOFError, KeyboardInterrupt):
             pass
-        print(">>> Quality Gate set to: Option 5 (NIST SP 800-90B Health Tests - Default)\n")
+        print(">>> Gate: default NIST SP 800-90B health tests\n")
 
     return analyzer.METHOD_NIST_800_90B
 
