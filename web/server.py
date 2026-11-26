@@ -320,14 +320,15 @@ def _build_verdict_reason(record: Dict[str, Any]) -> str:
     use_iso = state.analysis_method == analyzer.METHOD_ISOLATION_FOREST and iso is not None
 
     if record["passed"]:
-        text = (
-            f"Approved: min-entropy ({min_ent:.2f} >= {ent_th:.2f} bits/B) and "
-            f"NIST SP 800-90B health tests (RCT run {nh.get('rct_max_run')}/{nh.get('rct_cutoff')}, "
-            f"APT count {nh.get('apt_max_count')}/{nh.get('apt_cutoff')}) cleared the security gate"
-        )
         if use_iso:
-            text += f", and the Isolation Forest second option kept {iso.get('inlier_score', 0):.1f}% of windows as inliers (>= 85.0%)"
-        return text + "."
+            return (
+                f"Approved: min-entropy ({min_ent:.2f} >= {ent_th:.2f} bits/B), "
+                f"NIST SP 800-90B, and Isolation Forest ({iso.get('inlier_score', 0):.1f}% inliers) passed."
+            )
+        return (
+            f"Approved: min-entropy ({min_ent:.2f} >= {ent_th:.2f} bits/B) "
+            f"and NIST SP 800-90B passed."
+        )
 
     failures = []
     if not record["passes_entropy"]:

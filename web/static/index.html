@@ -226,14 +226,14 @@
                 <input type="checkbox" id="src-camera" checked class="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
                 <span class="text-sm font-semibold text-slate-800 flex items-center space-x-1.5">
                   <i data-lucide="camera" class="w-4 h-4 text-brand-600"></i>
-                  <span>Webcam Video (Frame-Diff LSB)</span>
+                  <span>Webcam Video</span>
                 </span>
               </label>
               <button onclick="testCamera()" id="btn-test-camera" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg shadow-xs transition">
                 Test Camera
               </button>
             </div>
-            <p class="text-[11px] text-slate-500 pl-7">Extracts LSBs from pixel-to-pixel differences across consecutive video frames (optical/CMOS shot noise).</p>
+            <p class="text-[11px] text-slate-500 pl-7">Extracts least-significant bits from pixel changes between consecutive video frames.</p>
             <div class="flex items-center space-x-3 text-xs pl-7 pt-0.5">
               <span class="text-slate-500 font-medium">Camera Index:</span>
               <input type="number" id="camera-index" min="0" max="9" value="0" class="w-14 px-2 py-0.5 border border-slate-300 rounded bg-white text-center font-semibold">
@@ -252,14 +252,14 @@
                 <input type="checkbox" id="src-mic" checked class="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
                 <span class="text-sm font-semibold text-slate-800 flex items-center space-x-1.5">
                   <i data-lucide="mic" class="w-4 h-4 text-brand-600"></i>
-                  <span>Microphone Audio (PCM LSB)</span>
+                  <span>Microphone Audio</span>
                 </span>
               </label>
               <button onclick="refreshDevices()" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg shadow-xs transition">
                 Refresh
               </button>
             </div>
-            <p class="text-[11px] text-slate-500 pl-7">Records 16-bit PCM acoustic room noise and extracts the least-significant bit of each sample.</p>
+            <p class="text-[11px] text-slate-500 pl-7">Records room audio and extracts the least-significant bit from each sample.</p>
             <div class="pl-7 space-y-1">
               <select id="mic-device-select" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-medium text-slate-700 focus:ring-brand-500">
                 <option value="">Detecting enabled microphones...</option>
@@ -363,7 +363,7 @@
                   <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i>
                   <span>Master Rolling Pool Digest (SHA-256)</span>
                 </span>
-                <span class="text-emerald-400 text-[10px] lowercase">live incremental hash</span>
+                <span class="text-emerald-400 text-[10px] lowercase">live hash</span>
               </div>
               <div class="mono text-xs sm:text-sm text-emerald-400 font-bold break-all select-all tracking-wider py-0.5" id="live-pool-hash">
                 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -418,30 +418,14 @@
                 <span class="text-xs font-mono font-bold text-slate-700" id="live-cam-bytes">0 B</span>
               </div>
 
-              <div class="grid grid-cols-2 gap-2">
-                <!-- Live Camera Frame -->
-                <div class="space-y-1">
-                  <span class="block text-[10px] font-semibold text-slate-500">Camera Frame</span>
-                  <div class="h-24 bg-slate-100 rounded-lg overflow-hidden border border-slate-200 flex items-center justify-center">
-                    <img id="live-cam-preview-img" src="" class="w-full h-full object-cover hidden" alt="Live camera">
-                    <div id="live-cam-placeholder" class="text-[10px] text-slate-400 flex flex-col items-center space-y-1">
-                      <i data-lucide="video-off" class="w-4 h-4"></i>
-                      <span>Standby</span>
-                    </div>
-                  </div>
-                </div>
-                <!-- Extracted LSB Noise Map -->
-                <div class="space-y-1">
-                  <div class="flex items-center justify-between text-[10px]">
-                    <span class="font-semibold text-slate-500">Extracted LSB Noise</span>
-                    <span id="live-cam-density" class="font-mono font-bold text-emerald-600">0% 1s</span>
-                  </div>
-                  <div class="h-24 bg-slate-900 rounded-lg overflow-hidden border border-slate-800 flex items-center justify-center">
-                    <img id="live-cam-lsb-img" src="" class="w-full h-full object-cover hidden" alt="Live LSB noise map">
-                    <div id="live-cam-lsb-placeholder" class="text-[10px] text-slate-500 flex flex-col items-center space-y-1">
-                      <i data-lucide="sparkles" class="w-4 h-4"></i>
-                      <span>LSB Bitplane</span>
-                    </div>
+              <!-- Live Camera Frame -->
+              <div class="space-y-1">
+                <span class="block text-[10px] font-semibold text-slate-500">Camera Frame</span>
+                <div class="w-full min-h-36 bg-slate-100 rounded-lg overflow-hidden border border-slate-200 flex items-center justify-center">
+                  <img id="live-cam-preview-img" src="" class="w-full h-auto block hidden" alt="Live camera">
+                  <div id="live-cam-placeholder" class="py-10 text-[10px] text-slate-400 flex flex-col items-center space-y-1">
+                    <i data-lucide="video-off" class="w-4 h-4"></i>
+                    <span>Standby</span>
                   </div>
                 </div>
               </div>
@@ -464,20 +448,20 @@
 
               <div class="h-28 bg-slate-50 rounded-xl border border-slate-200 p-3.5 flex flex-col justify-between">
                 <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
-                  <span>Acoustic Level (dBFS VU)</span>
+                  <span>Microphone Level</span>
                   <span id="live-mic-level-text" class="font-mono font-bold text-emerald-700">0%</span>
                 </div>
                 <div class="space-y-1.5">
                   <div class="w-full bg-slate-200 rounded-full h-4 overflow-hidden p-0.5 shadow-inner">
                     <div id="live-mic-meter-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-75 w-0"></div>
                   </div>
-                  <div class="flex justify-between text-[9px] font-mono text-slate-400">
-                    <span>-75 dB (Silence)</span>
-                    <span>-40 dB (Ambient)</span>
-                    <span>-10 dB (Peak)</span>
+                  <div class="flex justify-between text-[10px] text-slate-400">
+                    <span>Quiet</span>
+                    <span>Normal</span>
+                    <span>Loud</span>
                   </div>
                 </div>
-                <p class="text-[10px] text-slate-500">Extracting 16-bit PCM sample LSB thermal &amp; room noise.</p>
+                <p class="text-[10px] text-slate-500">Extracting random bits from room audio.</p>
               </div>
 
               <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
@@ -1335,9 +1319,6 @@
           document.getElementById('live-card-mic').classList.toggle('hidden', !payload.use_mic);
           document.getElementById('live-cam-preview-img').classList.add('hidden');
           document.getElementById('live-cam-placeholder').classList.remove('hidden');
-          document.getElementById('live-cam-lsb-img').classList.add('hidden');
-          document.getElementById('live-cam-lsb-placeholder').classList.remove('hidden');
-          document.getElementById('live-cam-density').textContent = '0% 1s';
 
           document.getElementById('live-indicator-ping').classList.remove('hidden');
           document.getElementById('live-indicator-dot').className = "relative inline-flex rounded-full h-3 w-3 bg-emerald-500";
@@ -1387,13 +1368,6 @@
             img.src = "data:image/jpeg;base64," + tel.camera_preview;
             img.classList.remove('hidden');
             document.getElementById('live-cam-placeholder').classList.add('hidden');
-          }
-          if (tel.camera_lsb_preview) {
-            const lsbImg = document.getElementById('live-cam-lsb-img');
-            lsbImg.src = "data:image/jpeg;base64," + tel.camera_lsb_preview;
-            lsbImg.classList.remove('hidden');
-            document.getElementById('live-cam-lsb-placeholder').classList.add('hidden');
-            document.getElementById('live-cam-density').textContent = `${tel.camera_lsb_density}% 1s`;
           }
         }
 
@@ -1560,25 +1534,13 @@
         `;
 
         let previewHtml = '';
-        if (src.preview_b64 || src.lsb_preview_b64) {
-          previewHtml = `<div class="flex flex-wrap gap-3">`;
-          if (src.preview_b64) {
-            previewHtml += `
-              <div class="space-y-1">
-                <span class="block text-[10px] font-semibold text-slate-500">Captured Frame</span>
-                <img src="data:image/jpeg;base64,${src.preview_b64}" class="w-36 h-24 object-cover rounded-lg border border-slate-200 shadow-xs" alt="Webcam frame">
-              </div>
-            `;
-          }
-          if (src.lsb_preview_b64) {
-            previewHtml += `
-              <div class="space-y-1">
-                <span class="block text-[10px] font-semibold text-slate-500">LSB Bitplane Snapshot</span>
-                <img src="data:image/jpeg;base64,${src.lsb_preview_b64}" class="w-36 h-24 object-cover rounded-lg border border-slate-800 shadow-xs" alt="LSB noise map">
-              </div>
-            `;
-          }
-          previewHtml += `</div>`;
+        if (src.preview_b64) {
+          previewHtml = `
+            <div class="space-y-1">
+              <span class="block text-[10px] font-semibold text-slate-500">Captured Frame</span>
+              <img src="data:image/jpeg;base64,${src.preview_b64}" class="w-48 h-auto block rounded-lg border border-slate-200 shadow-xs" alt="Webcam frame">
+            </div>
+          `;
         }
 
         let fieldsHtml = `
