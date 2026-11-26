@@ -27,40 +27,43 @@ def load_sources():
     server._run_analysis_internal()
 
 
-def test_default_gate_is_nist_and_has_no_kmeans_fields(client):
+def test_default_gate_enables_isolation_forest_and_has_no_kmeans_fields(client):
     load_sources()
-    assert server.state.analysis_method == analyzer.METHOD_NIST_800_90B
+    assert server.state.analysis_method == analyzer.METHOD_ISOLATION_FOREST
     data = client.get("/api/analysis-data").json()
-    assert data["analysis_method"] == "nist_800_90b"
+    assert data["analysis_method"] == "isolation_forest"
     assert data["passing"] == ["Webcam Video"]
     assert "dispersion_threshold" not in data
     for item in data["analyses"]:
         assert "dispersion_score" not in item and "passes_dispersion" not in item
-        assert item["isolation_forest"] is None  # second option is off
+        assert item["isolation_forest"] is not None  # enabled by default
     chart = data["charts"]["Webcam Video"]
     assert "clusters" not in chart
     assert len(chart["windows"]["points"]) == 64 and chart["windows"]["ideal"]["x"] == 127.5
-    assert all(p["flagged"] == 0 for p in chart["windows"]["points"])
+    assert any(p["flagged"] == 1 for p in chart["windows"]["points"])
     assert "NIST SP 800-90B" in data["analyses"][0]["reason"]
+    assert "Isolation Forest" in data["analyses"][0]["reason"]
 
 
-def test_second_option_adds_isolation_forest_on_top_of_default(client):
+def test_second_option_can_be_toggled_off_and_back_on(client):
     load_sources()
+    off = client.post("/api/analyze", json={"min_entropy": 4.5, "method": "nist_800_90b"}).json()
+    assert off["analysis_method"] == "nist_800_90b"
+    assert off["passing"] == ["Webcam Video"]
+    assert all(p["flagged"] == 0 for p in off["charts"]["Webcam Video"]["windows"]["points"])
+    # switching back enables the second option again
     data = client.post("/api/analyze", json={"min_entropy": 4.5, "method": "isolation_forest"}).json()
     assert data["analysis_method"] == "isolation_forest"
     assert data["passing"] == ["Webcam Video"]
     good = next(a for a in data["analyses"] if a["source"] == "Webcam Video")
     assert good["isolation_forest"]["inlier_score"] >= 85.0 and "Isolation Forest" in good["reason"]
     assert any(p["flagged"] == 1 for p in data["charts"]["Webcam Video"]["windows"]["points"])
-    # switching back removes the second option again
-    back = client.post("/api/analyze", json={"min_entropy": 4.5, "method": "nist_800_90b"}).json()
-    assert back["analysis_method"] == "nist_800_90b"
 
 
 def test_old_kmeans_method_is_ignored(client):
     load_sources()
     client.post("/api/analyze", json={"min_entropy": 4.5, "method": "kmeans", "dispersion": 50})
-    assert server.state.analysis_method == analyzer.METHOD_NIST_800_90B
+    assert server.state.analysis_method == analyzer.METHOD_ISOLATION_FOREST
 
 
 def test_gcm_trace_requires_keys_and_validates_input(client):

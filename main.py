@@ -9,8 +9,8 @@ Default run:
     python main.py --selftest  (Headless verification of cryptographic pipeline)
 
 Security gate:
-    The default gatekeeper (NIST SP 800-90B health tests) is always on.
-    python main.py --isolation-forest   (also enable the second option: Isolation Forest)
+    NIST SP 800-90B health tests + Isolation Forest are enabled by default.
+    python main.py --nist               (run NIST SP 800-90B health tests only)
 """
 
 import os
@@ -178,39 +178,18 @@ def launch_qt() -> int:
     return app.exec_()
 
 
-def prompt_for_method() -> str:
+def resolve_default_method() -> str:
     """
-    The default gatekeeper (NIST SP 800-90B health tests) is always on and is not a choice.
-    Asks whether the optional second gate (Isolation Forest) should be added on top of it.
+    Returns the default security gate method without prompting interactively.
+    NIST SP 800-90B health tests + Isolation Forest are enabled by default unless
+    --nist / --default-gate is explicitly passed on the command line.
     """
     from core import analyzer
-
-    # Command line flags first
-    for arg in sys.argv[1:]:
-        if arg in ("--isolation-forest", "--second-option", "--option1", "-1") or arg.startswith("--method=isolation"):
-            return analyzer.METHOD_ISOLATION_FOREST
 
     if "--nist" in sys.argv or "--default-gate" in sys.argv:
         return analyzer.METHOD_NIST_800_90B
 
-    # If stdin is connected to an interactive user, ask about the second option
-    if sys.stdin.isatty():
-        print("=" * 64)
-        print(" FLUXORA Security Gate")
-        print("=" * 64)
-        print(" Default gatekeeper (always on): NIST SP 800-90B health tests (RCT & APT)")
-        print(" Second option: Isolation Forest (adds an ML anomaly check on top)")
-        print("-" * 64)
-        try:
-            choice = input("Also enable the second option, Isolation Forest? [y/N, default=N]: ").strip().lower()
-            if choice in ("y", "yes", "iso", "isolation"):
-                print(">>> Gate: default NIST SP 800-90B + Isolation Forest (second option)\n")
-                return analyzer.METHOD_ISOLATION_FOREST
-        except (EOFError, KeyboardInterrupt):
-            pass
-        print(">>> Gate: default NIST SP 800-90B health tests\n")
-
-    return analyzer.METHOD_NIST_800_90B
+    return analyzer.METHOD_ISOLATION_FOREST
 
 
 def main() -> int:
@@ -220,7 +199,7 @@ def main() -> int:
     if "--selftest" in sys.argv:
         return selftest()
 
-    chosen_method = prompt_for_method()
+    chosen_method = resolve_default_method()
     from web.server import set_default_method
     set_default_method(chosen_method)
 

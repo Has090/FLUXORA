@@ -544,8 +544,8 @@
               <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Quality Gate</span>
               <p class="text-[11px] text-slate-500">The default gatekeeper is always on. You can add one optional second check on top of it.</p>
             </div>
-            <span id="badge-active-method" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 self-start sm:self-center">
-              Default gate active
+            <span id="badge-active-method" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-blue-100 text-blue-800 border border-blue-200 self-start sm:self-center">
+              Default gate + Isolation Forest active
             </span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -561,14 +561,14 @@
               </div>
             </div>
             <!-- Second option -->
-            <button type="button" id="btn-toggle-iso" onclick="toggleSecondOption()" role="switch" aria-checked="false" class="flex items-start gap-3 p-3 rounded-xl border-2 text-left transition bg-white border-slate-200 hover:border-slate-300">
-              <span id="switch-iso" class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-slate-300 transition mt-0.5">
-                <span id="switch-iso-knob" class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform"></span>
+            <button type="button" id="btn-toggle-iso" onclick="toggleSecondOption()" role="switch" aria-checked="true" class="flex items-start gap-3 p-3 rounded-xl border-2 text-left transition bg-white border-brand-500 shadow-xs">
+              <span id="switch-iso" class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-brand-600 transition mt-0.5">
+                <span id="switch-iso-knob" class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform translate-x-4"></span>
               </span>
               <div>
                 <div class="text-xs font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                   Second option: Isolation Forest
-                  <span id="iso-state-pill" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">OFF</span>
+                  <span id="iso-state-pill" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">ON</span>
                 </div>
                 <p class="text-[11px] text-slate-500 mt-0.5">Adds an unsupervised ML anomaly check on the 64-byte windows. When ON, a source must pass this <b>and</b> the default gate.</p>
               </div>
@@ -1104,11 +1104,15 @@
   <script>
     let appState = {
       analysisData: null,
+      analysisMethod: 'isolation_forest',
       selectedChartSource: null,
       chartInstances: {},
     };
     let liveHarvestInterval = null;
     let exploitPollInterval = null;
+    let exploitPollInFlight = false;
+    let toastDismissTimer = null;
+    let toastRemoveTimer = null;
 
     document.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
@@ -1118,6 +1122,9 @@
 
     function showToast(message, kind = 'info') {
       const container = document.getElementById('toast-container');
+      if (toastDismissTimer) clearTimeout(toastDismissTimer);
+      if (toastRemoveTimer) clearTimeout(toastRemoveTimer);
+      container.innerHTML = '';
       const styles = {
         success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
         error: 'bg-rose-900 text-rose-50 border-rose-700',
@@ -1133,10 +1140,10 @@
       toast.innerHTML = `<i data-lucide="${icons[kind] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
       container.appendChild(toast);
       lucide.createIcons();
-      setTimeout(() => {
+      toastDismissTimer = setTimeout(() => {
         toast.style.opacity = '0';
         toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 260);
+        toastRemoveTimer = setTimeout(() => toast.remove(), 260);
       }, 3600);
     }
 
@@ -1644,7 +1651,7 @@
 
     async function applyThresholds() {
       const minEnt = parseFloat(document.getElementById('slider-min-entropy').value);
-      const method = appState.analysisMethod || 'nist_800_90b';
+      const method = appState.analysisMethod || 'isolation_forest';
       try {
         const res = await fetch('/api/analyze', {
           method: 'POST',
@@ -1661,8 +1668,8 @@
 
     function resetThresholds() {
       document.getElementById('slider-min-entropy').value = 4.5;
-      appState.analysisMethod = 'nist_800_90b';
-      updateMethodUI('nist_800_90b');
+      appState.analysisMethod = 'isolation_forest';
+      updateMethodUI('isolation_forest');
       updateThresholdLabel();
       applyThresholds();
     }
@@ -1680,7 +1687,7 @@
     function renderAnalysis(data) {
       if (!data.has_data) return;
       appState.analysisData = data;
-      appState.analysisMethod = data.analysis_method || 'nist_800_90b';
+      appState.analysisMethod = data.analysis_method || 'isolation_forest';
       updateMethodUI(appState.analysisMethod);
 
       const badgeAnalyze = document.getElementById('badge-analyze');
@@ -2684,9 +2691,12 @@
     }
 
     async function pollExploitProgress() {
+      if (exploitPollInFlight || !exploitPollInterval) return;
+      exploitPollInFlight = true;
       try {
         const res = await fetch('/api/exploit/status');
         const st = await res.json();
+        if (!exploitPollInterval) return;
         updateExploitTargetPill(st.has_vault);
 
         const bar = document.getElementById('exploit-progress-bar');
@@ -2727,6 +2737,8 @@
         }
       } catch (e) {
         console.error(e);
+      } finally {
+        exploitPollInFlight = false;
       }
     }
 

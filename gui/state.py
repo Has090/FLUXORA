@@ -16,7 +16,7 @@ class AppState(QObject):
     def __init__(self) -> None:
         super().__init__()
         self.min_entropy_threshold: float = analyzer.MIN_ENTROPY_THRESHOLD
-        self.analysis_method: str = analyzer.METHOD_NIST_800_90B
+        self.analysis_method: str = analyzer.DEFAULT_METHOD
         self.harvested: Dict[str, bytes] = {}
         self.simulated: Set[str] = set()
         self.analyses: List[Dict[str, Any]] = []
@@ -48,7 +48,7 @@ class AppState(QObject):
             self._clear_vault()
         self.analysis_changed.emit()
 
-    def set_thresholds(self, min_entropy: float, isolation_forest: bool = False) -> None:
+    def set_thresholds(self, min_entropy: float, isolation_forest: bool = True) -> None:
         """The default NIST SP 800-90B gate is always on; isolation_forest adds the second option."""
         self.min_entropy_threshold = min_entropy
         self.analysis_method = (

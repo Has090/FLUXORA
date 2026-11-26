@@ -182,7 +182,7 @@ class AnalyzeTab(QWidget):
 
     def _reset(self) -> None:
         self.spin_entropy.setValue(analyzer.MIN_ENTROPY_THRESHOLD)
-        self.chk_iso.setChecked(False)
+        self.chk_iso.setChecked(True)
         self._apply()
 
     # ---------------------------------------------------------------- display

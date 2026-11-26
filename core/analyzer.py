@@ -18,12 +18,12 @@ from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
 
 # Gate selection.
-#   METHOD_NIST_800_90B     -> default gatekeeper only (this is what runs unless the user opts in)
-#   METHOD_ISOLATION_FOREST -> default gatekeeper + the optional Isolation Forest second check
+#   METHOD_NIST_800_90B     -> NIST SP 800-90B health tests only
+#   METHOD_ISOLATION_FOREST -> NIST SP 800-90B health tests + Isolation Forest (default)
 METHOD_NIST_800_90B = "nist_800_90b"
 METHOD_ISOLATION_FOREST = "isolation_forest"
 
-DEFAULT_METHOD = METHOD_NIST_800_90B
+DEFAULT_METHOD = METHOD_ISOLATION_FOREST
 
 # Gate thresholds
 MIN_ENTROPY_THRESHOLD = 4.5    # Minimum min-entropy in bits per byte (out of 8.0)

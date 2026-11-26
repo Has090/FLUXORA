@@ -196,10 +196,10 @@ def test_kmeans_is_completely_removed():
 
 def test_window_points_default_and_isolation_forest():
     block = good_block(5)
-    features, flagged = analyzer.window_points(block)
+    features, flagged = analyzer.window_points(block, method=analyzer.METHOD_NIST_800_90B)
     assert features.shape == (64, 3) and flagged.shape == (64,)
-    assert not flagged.any()  # the default gate does not flag single windows
-    features2, flagged2 = analyzer.window_points(block, method=analyzer.METHOD_ISOLATION_FOREST)
+    assert not flagged.any()  # NIST-only mode does not flag single windows
+    features2, flagged2 = analyzer.window_points(block)
     assert features2.shape == (64, 3) and set(np.unique(flagged2)) <= {0, 1} and flagged2.any()
 
 
