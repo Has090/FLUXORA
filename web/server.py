@@ -20,7 +20,19 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from core import analyzer, attack, gcm_trace, ingestion, keyderive, nist_tests, report, vault_store
+from core import (
+    analyzer,
+    attack,
+    gcm_trace,
+    ingestion,
+    keyderive,
+    lifecycle_vault,
+    nist_tests,
+    report,
+    shamir,
+    share_custody,
+    vault_store,
+)
 from core.harvester import LiveEntropyHarvester, diff_to_lsb_map_b64, encode_bgr_b64
 
 app = FastAPI(title="FLUXORA API", version="2.0")
@@ -35,7 +47,7 @@ app.add_middleware(
 
 
 class BackendState:
-    def __init__(self) -> None:
+    def __init__(self, custody_db_path: str = ":memory:") -> None:
         self.harvested: Dict[str, bytes] = {}
         self.simulated: Set[str] = set()
         self.camera_preview_b64: Optional[str] = None
@@ -53,6 +65,7 @@ class BackendState:
         self.exploit_total: int = attack.SEARCH_SPACE
         self.exploit_used_vault_key: bool = False
         self.exploit_error: Optional[str] = None
+        self.custody_vault = lifecycle_vault.KeyLifecycleVault(db_path=custody_db_path)
 
 
 state = BackendState()
@@ -100,6 +113,51 @@ class OpenVaultRequest(BaseModel):
     vault_b64: str
 
 
+class CustodyProtectRequest(BaseModel):
+    key_type: str = "aes-256"  # "aes-256" or "ecdsa-p256"
+    threshold_k: int = 3
+    total_shares_n: int = 5
+    ttl_seconds: int = lifecycle_vault.DEFAULT_TTL_SECONDS
+    passphrase: str
+    label: Optional[str] = None
+
+
+class CustodyReconstructRequest(BaseModel):
+    key_id: str
+    share_indices: List[int]
+    passphrase: str
+
+
+class CustodyTheftDemoRequest(BaseModel):
+    key_id: str
+    passphrase: str
+    stolen_indices: Optional[List[int]] = None
+
+
+class CustodyTamperDemoRequest(BaseModel):
+    key_id: str
+    share_index: int = 1
+    passphrase: str
+    byte_offset: int = 0
+
+
+class CustodyRevokeRequest(BaseModel):
+    key_id: str
+    reason: str = "Key marked compromised"
+
+
+class CustodyExpireRequest(BaseModel):
+    key_id: str
+
+
+class CustodyRotateRequest(BaseModel):
+    key_id: str
+    passphrase: str
+    ttl_seconds: Optional[int] = None
+    threshold_k: Optional[int] = None
+    total_shares_n: Optional[int] = None
+
+
 def frame_to_b64(frame: np.ndarray, max_width: int = 320) -> str:
     """Encodes a BGR frame into a raw base64 JPEG string (without data URI prefix)."""
     encoded = encode_bgr_b64(frame, max_width=max_width)
@@ -129,6 +187,7 @@ def get_status():
         "passing_count": len(state.passing),
         "has_vault": state.vault is not None,
         "has_exploit": state.exploit is not None,
+        "custody_key_count": len(state.custody_vault.list_keys()),
     }
 
 
@@ -600,6 +659,8 @@ def export_session_report():
             status_code=400,
             detail="Capture and analyze entropy first before exporting a session report.",
         )
+    custody_keys = state.custody_vault.list_keys()
+    custody_events = state.custody_vault.get_audit_log(limit=200)
     text = report.build_report(
         analyses=state.analyses,
         min_entropy_threshold=state.min_entropy_threshold,
@@ -609,11 +670,225 @@ def export_session_report():
         nist_rows=state.nist_rows,
         exploit=state.exploit,
         method=state.analysis_method,
+        custody_keys=custody_keys if custody_keys else None,
+        custody_events=custody_events if custody_keys else None,
     )
     return Response(
         content=text,
         media_type="text/markdown",
         headers={"Content-Disposition": "attachment; filename=entropy_session_report.md"},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Module 5: Threshold Key Protection & Lifecycle Management API
+# ---------------------------------------------------------------------------
+
+def _custody_state_payload() -> Dict[str, Any]:
+    keys = state.custody_vault.list_keys()
+    events = state.custody_vault.get_audit_log(limit=60)
+    return {
+        "has_module3_vault": state.vault is not None,
+        "module3_sources": state.vault["passing_source_names"] if state.vault else [],
+        "module3_aes_fingerprint": (
+            lifecycle_vault.key_fingerprint(state.vault["aes_key"]) if state.vault else None
+        ),
+        "module3_ecdsa_fingerprint": (
+            lifecycle_vault.key_fingerprint(bytes.fromhex(state.vault["ecdsa_private_key_hex"]))
+            if state.vault
+            else None
+        ),
+        "argon2_backend": share_custody.get_argon2id_backend(),
+        "plaintext_keys_stored": 0,
+        "keys": keys,
+        "audit_log": events,
+    }
+
+
+@app.get("/api/custody/state")
+def get_custody_state():
+    return _custody_state_payload()
+
+
+@app.post("/api/custody/protect")
+def custody_protect_key(req: CustodyProtectRequest):
+    if state.vault is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Derive keys in Step 3 (Key Vault) first before splitting into threshold custody.",
+        )
+
+    key_type = req.key_type.lower().strip()
+    if key_type == "aes-256":
+        secret_bytes = state.vault["aes_key"]
+    elif key_type == "ecdsa-p256":
+        secret_bytes = bytes.fromhex(state.vault["ecdsa_private_key_hex"])
+    else:
+        raise HTTPException(status_code=400, detail="Unsupported key_type. Choose 'aes-256' or 'ecdsa-p256'.")
+
+    try:
+        key_meta = state.custody_vault.register_key(
+            secret=secret_bytes,
+            passphrase=req.passphrase,
+            threshold_k=req.threshold_k,
+            total_shares_n=req.total_shares_n,
+            ttl_seconds=req.ttl_seconds,
+            key_type=key_type,
+            label=req.label,
+            source_names=state.vault.get("passing_source_names", []),
+        )
+    except (shamir.ShamirError, share_custody.ShareCustodyError, lifecycle_vault.LifecycleVaultError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    return {"success": True, "key": key_meta, "state": _custody_state_payload()}
+
+
+@app.post("/api/custody/reconstruct")
+def custody_reconstruct_key(req: CustodyReconstructRequest):
+    try:
+        res = state.custody_vault.reconstruct_key(
+            key_id=req.key_id,
+            share_indices=req.share_indices,
+            passphrase=req.passphrase,
+        )
+    except lifecycle_vault.LifecyclePolicyError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except (shamir.ShamirError, share_custody.ShareCustodyError, lifecycle_vault.LifecycleVaultError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    matches_module3 = False
+    if state.vault is not None:
+        if res["key_type"] == "aes-256":
+            matches_module3 = res["recovered_key_hex"] == state.vault["aes_key_hex"]
+        elif res["key_type"] == "ecdsa-p256":
+            matches_module3 = res["recovered_key_hex"] == state.vault["ecdsa_private_key_hex"]
+
+    return {
+        "success": True,
+        "key_id": res["key_id"],
+        "version": res["version"],
+        "key_type": res["key_type"],
+        "used_share_indices": res["used_share_indices"],
+        "threshold_k": res["threshold_k"],
+        "total_shares_n": res["total_shares_n"],
+        "recovered_key_hex": res["recovered_key_hex"],
+        "fingerprint_sha256": res["fingerprint_sha256"],
+        "fingerprint_verified": res["fingerprint_verified"],
+        "matches_module3_key": matches_module3,
+        "state": _custody_state_payload(),
+    }
+
+
+@app.post("/api/custody/demo/theft")
+def custody_theft_demo(req: CustodyTheftDemoRequest):
+    try:
+        demo = state.custody_vault.run_theft_resistance_demo(
+            key_id=req.key_id,
+            passphrase=req.passphrase,
+            stolen_indices=req.stolen_indices,
+        )
+    except (shamir.ShamirError, share_custody.ShareCustodyError, lifecycle_vault.LifecycleVaultError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"success": True, "demo": demo, "state": _custody_state_payload()}
+
+
+@app.post("/api/custody/demo/tamper")
+def custody_tamper_demo(req: CustodyTamperDemoRequest):
+    try:
+        demo = state.custody_vault.run_tamper_detection_demo(
+            key_id=req.key_id,
+            share_index=req.share_index,
+            passphrase=req.passphrase,
+            byte_offset=req.byte_offset,
+        )
+    except (share_custody.ShareCustodyError, lifecycle_vault.LifecycleVaultError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"success": True, "demo": demo, "state": _custody_state_payload()}
+
+
+@app.post("/api/custody/revoke")
+def custody_revoke_key(req: CustodyRevokeRequest):
+    try:
+        updated = state.custody_vault.revoke_key(req.key_id, reason=req.reason or "Key marked compromised")
+    except lifecycle_vault.LifecycleVaultError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"success": True, "key": updated, "state": _custody_state_payload()}
+
+
+@app.post("/api/custody/expire")
+def custody_expire_key(req: CustodyExpireRequest):
+    try:
+        updated = state.custody_vault.expire_key_now(req.key_id)
+    except lifecycle_vault.LifecycleVaultError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"success": True, "key": updated, "state": _custody_state_payload()}
+
+
+@app.post("/api/custody/rotate")
+def custody_rotate_key(req: CustodyRotateRequest):
+    try:
+        old_meta = state.custody_vault.get_key(req.key_id)
+    except lifecycle_vault.LifecycleVaultError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    # Derive a brand-new HKDF key from passing Module 2 entropy sources if present; else fresh CSPRNG key
+    source_names: List[str]
+    if state.passing:
+        fresh_vault = keyderive.derive_keys_and_streams(state.passing)
+        state.vault = fresh_vault
+        state.nist_rows = nist_tests.compare_raw_vs_hkdf(
+            fresh_vault["raw_nist_stream"], fresh_vault["hkdf_nist_stream"]
+        )
+        new_secret = (
+            fresh_vault["aes_key"]
+            if old_meta["key_type"] == "aes-256"
+            else bytes.fromhex(fresh_vault["ecdsa_private_key_hex"])
+        )
+        source_names = list(fresh_vault["passing_source_names"])
+    else:
+        new_secret = os.urandom(old_meta["secret_len"])
+        source_names = ["Fresh CSPRNG Rotation Seed"]
+
+    try:
+        rotated = state.custody_vault.rotate_key(
+            key_id=req.key_id,
+            new_secret=new_secret,
+            passphrase=req.passphrase,
+            ttl_seconds=req.ttl_seconds,
+            threshold_k=req.threshold_k,
+            total_shares_n=req.total_shares_n,
+            source_names=source_names,
+        )
+    except (shamir.ShamirError, share_custody.ShareCustodyError, lifecycle_vault.LifecycleVaultError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    return {"success": True, **rotated, "state": _custody_state_payload()}
+
+
+@app.get("/api/custody/share/{key_id}/{share_index}")
+def custody_download_share(key_id: str, share_index: int):
+    try:
+        env = state.custody_vault.get_encrypted_share(key_id, share_index)
+    except lifecycle_vault.LifecycleVaultError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    import json as _json
+
+    filename = f"{key_id}_share_{share_index}{share_custody.SHARE_FILE_EXTENSION}"
+    return Response(
+        content=_json.dumps(env, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@app.get("/api/custody/metadata-export")
+def custody_export_metadata():
+    json_text = state.custody_vault.export_metadata_json()
+    return Response(
+        content=json_text,
+        media_type="application/json",
+        headers={"Content-Disposition": "attachment; filename=fluxora_custody_metadata.json"},
     )
 
 

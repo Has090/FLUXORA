@@ -26,6 +26,8 @@ def build_report(
     nist_rows: Optional[List[Dict[str, Any]]] = None,
     exploit: Optional[Dict[str, Any]] = None,
     method: str = "nist_800_90b",
+    custody_keys: Optional[List[Dict[str, Any]]] = None,
+    custody_events: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
     simulated = simulated or []
     lines: List[str] = []
@@ -117,4 +119,27 @@ def build_report(
     else:
         lines.append("Exploit test was not run in this session.")
     lines.append("")
+
+    if custody_keys is not None:
+        lines.append("## 5. Threshold Key Protection & Lifecycle Management")
+        lines.append("")
+        if custody_keys:
+            lines.append("Plaintext keys stored in custody vault: **0 (metadata & Argon2id+AES-256-GCM encrypted shares only)**.")
+            lines.append("")
+            lines.append("| Key ID | Version | Type | Policy (k-of-n) | Status | Expires (UTC) | SHA-256 Fingerprint |")
+            lines.append("|---|---|---|---|---|---|---|")
+            for k in custody_keys:
+                fp_short = str(k.get("fingerprint_sha256", ""))[:16] + "..."
+                lines.append(
+                    f"| `{k['key_id']}` | v{k['version']} | {k['key_type']} "
+                    f"| {k['threshold_k']}-of-{k['total_shares_n']} | {k['status']} "
+                    f"| {k['expires_utc']} | `{fp_short}` |"
+                )
+            if custody_events:
+                lines.append("")
+                lines.append(f"Recorded lifecycle audit events: **{len(custody_events)}**.")
+        else:
+            lines.append("No keys were split into threshold custody in this session.")
+        lines.append("")
+
     return "\n".join(lines)
