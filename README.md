@@ -6,14 +6,15 @@ A desktop application (Windows / Linux / macOS) that collects **real physical ra
 
 ---
 
-## 4-Stage Pipeline (Proposal Modules)
+## 5-Stage Pipeline (Proposal Modules)
 
 | Tab | Proposal Module | What Happens |
 |---|---|---|
 | **1. Harvest** | Sensor Ingestion & Pre-Processing | Streams least-significant-bit (LSB) noise from **Webcam** frame differences (with live camera view & LSB bitplane noise map) and **enabled Microphone** 16-bit PCM audio (with live dBFS VU meter). Supports arbitrary-duration live harvesting with rolling SHA-256 digests or single quick 4,096-byte capture. |
-| **2. Analyze** | Statistical Quality Analyzer + Security Gate | Computes Shannon entropy, min-entropy, bit balance, and 64-byte windowed features (mean, variance, lag-1 autocorrelation). The **default gatekeeper is always on**: a source passes only if `min-entropy >= 4.5 bits/byte` (live-adjustable) **and** it clears the **NIST SP 800-90B health tests** (Repetition Count Test + Adaptive Proportion Test). One optional **second option, Isolation Forest**, can be switched on to add an unsupervised ML anomaly check on top (the source must then also keep `>= 85%` inlier windows). Visual gate cards and plots show byte uniformity and the window feature space. |
+| **2. Analyze** | Statistical Quality Analyzer + Security Gate | Computes Shannon entropy, min-entropy, bit balance, and 64-byte windowed features (mean, variance, lag-1 autocorrelation). The **default gatekeeper is always on**: a source passes only if `min-entropy >= 4.5 bits/byte` (live-adjustable) **and** it clears the **NIST SP 800-90B health tests** (Repetition Count Test + Adaptive Proportion Test). One optional **second option, Isolation Forest**, is enabled by default to add an unsupervised ML anomaly check on top (the source must then also keep `>= 85%` inlier windows). Visual gate cards and plots show byte uniformity and the window feature space. |
 | **3. Key Vault** | Cryptographic Extraction & Key Vault | Locked unless at least one source passes Step 2. Concatenates approved raw bytes as Input Keying Material (IKM) and derives an **AES-256 key**, an **ECDSA P-256 key pair**, and a **128-bit signature nonce** via **HKDF-SHA256**. Includes a **live animated AES-256-GCM encrypt / decrypt walkthrough** (with a tamper test and custom messages), PEM public-key export, and passphrase-encrypted `.evault` storage (`Scrypt + AES-256-GCM`). |
 | **4. Attack & NIST** | NIST Benchmark & Low-Entropy Exploit | Runs **NIST SP 800-22** tests (Frequency Monobit, Runs, Block Frequency; pass if `p >= 0.01`) side-by-side on raw hardware bytes vs. HKDF output, and executes a live `2^20` (1,048,576 candidate) brute-force search cracking an unverified 20-bit seed key in ~1s while the gate-approved HKDF key resists search. |
+| **5. Key Vault & Custody** | Threshold Key Protection & Lifecycle Management | Downstream of Module 3, splits derived keys via custom **Shamir's Secret Sharing (`k`-of-`n`)** over `GF(2^8)`, wraps each share using **Argon2id + AES-256-GCM** (`.eshare`), and manages key **TTL expiration**, **manual revocation**, and **key rotation** in a SQLite metadata vault storing **zero plaintext keys**, with interactive demos for 3-of-5 recovery, `k - 1` theft resistance, single-byte tamper detection, and lifecycle rotation. |
 
 Additional features: offline-bundled modern WebView2 desktop UI (also opens in browser), Markdown session audit report export (never writes secret keys), non-blocking toast notifications, masked-by-default secrets, and **Security Gate Demo toggles** simulating covered-camera / silent-mic zero streams.
 
@@ -54,7 +55,8 @@ python main.py --selftest
 3. **Test Gate Rejection**: Return to **1. Harvest**, tick *Simulate covered camera* (or physically cover the lens), harvest again, and show **2. Analyze** marking the camera **`BLOCKED`** with its window plot collapsing to a single dot far from the ideal centre.
 4. **3. Key Vault**: Click **Derive Cryptographic Keys (HKDF-SHA256)**. Point out that only the approved source(s) entered the IKM, reveal a key, then watch the **AES-256-GCM** card play the encryption and decryption live (message bytes, counter blocks, keystream, XOR, authentication tag, tag check, decrypt). Press **Tamper test (flip 1 bit)** to see GCM reject a modified ciphertext, or save an encrypted `.evault` file.
 5. **4. Attack & NIST**: Compare the **NIST SP 800-22** p-values, then run **Execute 2^20 Brute-Force Exploit**: the unverified 20-bit weak key is **COMPROMISED** and plaintext exposed in ~1s, while the gated HKDF key remains **SECURE / SURVIVED**.
-6. Click **Export Report** in the header to save a clean Markdown summary of all measurements.
+6. **5. Key Vault & Custody**: Split the Module 3 derived key into `5` Argon2id + AES-256-GCM encrypted shares (`k = 3`), reconstruct it with any 3 valid shares, run the `2`-share **Theft Resistance** demo (0 key leakage), run **Single-Byte Tamper Detection** (AES-256-GCM rejection), then **Revoke / Expire** the key to prove blocked access and **Rotate** to a fresh active key version.
+7. Click **Export Report** in the header to save a clean Markdown summary of all measurements.
 
 ---
 
@@ -70,6 +72,9 @@ core/                   Pure backend logic (GUI-independent)
   gcm_trace.py            Module 3b: step-by-step AES-256-GCM trace for the live encrypt / decrypt animation
   nist_tests.py           Module 4a: NIST SP 800-22 (Monobit, Runs, Block Frequency)
   attack.py               Module 4b: 2^20 low-entropy key recovery exploit demo
+  shamir.py               Module 5a: custom Shamir's Secret Sharing (k-of-n) over GF(2^8)
+  share_custody.py        Module 5b: Argon2id + AES-256-GCM encrypted share custody & tamper detection
+  lifecycle_vault.py      Module 5c: zero-plaintext SQLite key lifecycle vault (TTL, revocation, rotation)
   vault_store.py          Passphrase-encrypted .evault storage (Scrypt + AES-256-GCM) & PEM export
   report.py               Markdown session audit report builder
 web/

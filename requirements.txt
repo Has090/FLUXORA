@@ -16,9 +16,11 @@ scikit-learn>=1.3
 opencv-python>=4.8
 sounddevice>=0.4
 
-# Cryptography (HKDF, AES-GCM, ECDSA, scrypt vault file)
+# Cryptography (HKDF, AES-GCM, ECDSA, scrypt vault file, Argon2id share custody)
 cryptography>=41.0
+argon2-cffi>=23.1
 
 # Only needed to run the tests / build the .exe
 pytest>=7.4
+httpx>=0.25
 pyinstaller>=6.0
