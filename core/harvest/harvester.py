@@ -23,7 +23,7 @@ try:
 except ImportError:
     cv2 = None
 
-from core import ingestion
+from core.harvest import ingestion
 
 
 def diff_to_lsb_map_b64(diff: np.ndarray, max_width: int = 320) -> tuple[Optional[str], float]:

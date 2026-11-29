@@ -15,7 +15,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from core import vault_store
+from core.key_vault import vault_store
 
 from .state import AppState
 from .widgets import Badge, Banner, Card, KeyField, PassphraseDialog, Tile, wrap_scroll

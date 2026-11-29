@@ -4,7 +4,9 @@ from typing import Any, Dict, List, Optional, Set
 
 from PyQt5.QtCore import QObject, pyqtSignal
 
-from core import analyzer, keyderive, nist_tests
+from core.analyze import analyzer
+from core.attack_nist import nist_tests
+from core.key_vault import keyderive
 
 
 class AppState(QObject):

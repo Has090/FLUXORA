@@ -27,7 +27,10 @@ def selftest() -> int:
     """Runs the whole pipeline once without a window (also works inside the packaged program)."""
     import os
 
-    from core import analyzer, attack, ingestion, keyderive, nist_tests, vault_store
+    from core.analyze import analyzer
+    from core.attack_nist import attack, nist_tests
+    from core.harvest import ingestion
+    from core.key_vault import keyderive, vault_store
 
     import numpy as np
 
@@ -208,7 +211,7 @@ def resolve_default_method() -> str:
     NIST SP 800-90B health tests + Isolation Forest are enabled by default unless
     --nist / --default-gate is explicitly passed on the command line.
     """
-    from core import analyzer
+    from core.analyze import analyzer
 
     if "--nist" in sys.argv or "--default-gate" in sys.argv:
         return analyzer.METHOD_NIST_800_90B

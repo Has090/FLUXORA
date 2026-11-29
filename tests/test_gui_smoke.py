@@ -15,7 +15,7 @@ pytest.importorskip("PyQt5")
 
 from PyQt5.QtWidgets import QApplication
 
-from core import ingestion
+from core.harvest import ingestion
 
 from .test_core import FakeCV, FakeSD, FakeCap
 
@@ -145,7 +145,8 @@ def test_app_starts_without_audio_driver(app, monkeypatch):
 
 
 def test_export_report_text(app, window):
-    from core import analyzer, report
+    from core import report
+    from core.analyze import analyzer
 
     capture(app, window)
     s = window.state
@@ -158,7 +159,7 @@ def test_save_export_and_open_vault_through_the_gui(app, window, monkeypatch, tm
     """Drives the Save / Export / Open buttons with the dialogs replaced by canned answers."""
     from PyQt5.QtWidgets import QDialog, QFileDialog, QMessageBox
 
-    from core import vault_store
+    from core.key_vault import vault_store
     from gui import tab_vault
     from gui.widgets import PassphraseDialog
 

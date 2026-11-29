@@ -19,7 +19,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from core import analyzer
+from core.analyze import analyzer
 
 from . import theme
 from .state import AppState

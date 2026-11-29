@@ -19,7 +19,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from core import ingestion
+from core.harvest import ingestion
 
 from . import theme
 from .state import AppState

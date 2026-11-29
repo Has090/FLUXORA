@@ -5,7 +5,7 @@ import os
 import pytest
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from core import gcm_trace
+from core.key_vault import gcm_trace
 
 
 @pytest.mark.parametrize("size", [1, 5, 15, 16, 17, 31, 32, 33, 48, 63, 64])

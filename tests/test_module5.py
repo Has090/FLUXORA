@@ -13,7 +13,8 @@ import os
 
 import pytest
 
-from core import keyderive, lifecycle_vault, shamir, share_custody
+from core import lifecycle_vault, shamir, share_custody
+from core.key_vault import keyderive
 
 
 # ---------------------------------------------------------------------------

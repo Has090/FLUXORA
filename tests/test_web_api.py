@@ -10,7 +10,7 @@ pytest.importorskip("cv2")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from core import analyzer  # noqa: E402
+from core.analyze import analyzer  # noqa: E402
 from web import server  # noqa: E402
 
 STATIC_INDEX = os.path.join(os.path.dirname(server.__file__), "static", "index.html")
