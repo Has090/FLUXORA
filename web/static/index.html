@@ -151,8 +151,8 @@
   <!-- Main Viewport -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- 4-Stage Pipeline Stepper Navigation -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 bg-slate-200/70 p-1.5 rounded-2xl border border-slate-300/60 shadow-xs">
+    <!-- 5-Stage Pipeline Stepper Navigation -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 bg-slate-200/70 p-1.5 rounded-2xl border border-slate-300/60 shadow-xs">
       <button onclick="switchTab('harvest')" id="tab-btn-harvest" class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between bg-brand-600 text-white shadow-xs">
         <div class="flex items-center space-x-2.5 text-left">
           <div class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center shrink-0 tab-icon-box">
@@ -203,6 +203,19 @@
           </div>
         </div>
         <span id="badge-attack" class="hidden px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-700 font-extrabold">&check;</span>
+      </button>
+
+      <button onclick="switchTab('custody')" id="tab-btn-custody" class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between text-slate-600 hover:text-slate-900 hover:bg-white/60">
+        <div class="flex items-center space-x-2.5 text-left">
+          <div class="w-7 h-7 rounded-lg bg-slate-300/50 flex items-center justify-center shrink-0 tab-icon-box">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="text-xs sm:text-sm font-bold leading-tight">5. Key Vault &amp; Custody</div>
+            <div class="text-[10px] opacity-80 leading-tight tab-sub">Shamir &amp; Lifecycle</div>
+          </div>
+        </div>
+        <span id="badge-custody" class="hidden px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-700 font-extrabold">0</span>
       </button>
     </div>
 
@@ -1018,6 +1031,261 @@
         <button onclick="switchTab('vault')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
           &larr; Back to Key Vault
         </button>
+        <button onclick="switchTab('custody')" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow-md shadow-brand-500/20 transition">
+          Proceed to Key Vault &amp; Custody &rarr;
+        </button>
+      </div>
+
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 5: THRESHOLD KEY PROTECTION & LIFECYCLE MANAGEMENT         -->
+    <!-- ============================================================== -->
+    <div id="tab-custody" class="tab-content hidden space-y-6">
+
+      <!-- Card 1: Module 3 Connection & Shamir Split Setup -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Module 5: Threshold Key Protection &amp; Lifecycle Custody</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Splits Module 3 keys using custom <b>Shamir's Secret Sharing (k-of-n)</b> over GF(2<sup>8</sup>), wraps every share with <b>Argon2id + AES-256-GCM</b>, and manages key TTL, revocation, and rotation with <b>zero plaintext keys</b> stored in SQLite.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="custody-zero-plaintext-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">0 Plaintext Keys Stored</span>
+            <span id="custody-kdf-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Argon2id</span>
+          </div>
+        </div>
+
+        <!-- Module 3 Link Banner -->
+        <div id="custody-module3-banner" class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-xs">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="link-2" class="w-4 h-4 text-brand-600 shrink-0"></i>
+            <span id="custody-module3-text">Checking Module 3 key derivation state...</span>
+          </div>
+          <button onclick="switchTab('vault')" id="btn-custody-goto-m3" class="hidden px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shrink-0">Go to Step 3</button>
+        </div>
+
+        <!-- Split & Encrypt Configuration -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-1">
+          <div class="md:col-span-3 space-y-1">
+            <label class="block text-[11px] font-bold text-slate-700">Target Key (from Module 3)</label>
+            <select id="custody-key-type" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-semibold text-slate-800">
+              <option value="aes-256">AES-256 Symmetric Key (32 B)</option>
+              <option value="ecdsa-p256">ECDSA P-256 Private Key (32 B)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2 space-y-1">
+            <label class="block text-[11px] font-bold text-slate-700">Threshold (k)</label>
+            <input type="number" id="custody-k" min="2" max="15" value="3" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800">
+          </div>
+
+          <div class="md:col-span-2 space-y-1">
+            <label class="block text-[11px] font-bold text-slate-700">Total Shares (n)</label>
+            <input type="number" id="custody-n" min="2" max="20" value="5" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800">
+          </div>
+
+          <div class="md:col-span-2 space-y-1">
+            <label class="block text-[11px] font-bold text-slate-700">Key TTL (seconds)</label>
+            <input type="number" id="custody-ttl" min="5" max="31536000" value="3600" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800">
+            <div class="flex flex-wrap gap-1 pt-0.5">
+              <button type="button" onclick="setCustodyTtl(30)" class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">30s</button>
+              <button type="button" onclick="setCustodyTtl(300)" class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">5m</button>
+              <button type="button" onclick="setCustodyTtl(3600)" class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">1h</button>
+              <button type="button" onclick="setCustodyTtl(86400)" class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">24h</button>
+            </div>
+          </div>
+
+          <div class="md:col-span-3 space-y-1">
+            <label class="block text-[11px] font-bold text-slate-700">Share Custody Passphrase (min 8)</label>
+            <input type="password" id="custody-passphrase" value="fluxora-custody-2026" placeholder="Argon2id share passphrase" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-medium text-slate-800">
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <button onclick="protectModule3Key()" id="btn-custody-protect" class="py-2.5 px-5 rounded-xl font-bold text-xs bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/20 transition flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <i data-lucide="split" class="w-4 h-4"></i>
+            <span>Split Key into Encrypted Shares (k-of-n)</span>
+          </button>
+          <button onclick="exportCustodyMetadata()" class="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition">
+            <i data-lucide="database" class="w-3.5 h-3.5 text-brand-600"></i>
+            <span>Export Vault Metadata JSON</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card 2: Key Lifecycle Registry -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Key Lifecycle Vault Registry (SQLite Metadata)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Select any managed key version to inspect its encrypted shares, verify recovery, revoke/expire, or rotate to a fresh version.</p>
+          </div>
+          <span id="custody-count-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0 Managed Keys</span>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Key ID &amp; Version</th>
+                <th class="py-2.5 px-3">Type</th>
+                <th class="py-2.5 px-3">Threshold</th>
+                <th class="py-2.5 px-3">SHA-256 Fingerprint</th>
+                <th class="py-2.5 px-3">TTL Remaining</th>
+                <th class="py-2.5 px-3 text-center">Lifecycle State</th>
+                <th class="py-2.5 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="custody-keys-tbody" class="divide-y divide-slate-100 font-medium">
+              <tr>
+                <td colspan="7" class="py-8 text-center text-slate-400">No keys protected yet. Derive a key in Step 3 and click <b>Split Key into Encrypted Shares</b> above.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Card 3: Active Key Shares & Live 4-Demo Security Suite -->
+      <div id="custody-workspace" class="hidden space-y-6">
+
+        <!-- Encrypted Shares Grid -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span>Encrypted Share Custody</span>
+                <span id="custody-selected-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200 font-mono"></span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tick any <b>k</b> shares below for Threshold Recovery, or download individual Argon2id + AES-256-GCM <code>.eshare</code> envelopes.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-[11px] font-bold text-slate-600">Demo Passphrase:</label>
+              <input type="password" id="custody-demo-passphrase" value="fluxora-custody-2026" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-medium w-44">
+            </div>
+          </div>
+
+          <div id="custody-shares-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+        </div>
+
+        <!-- 4 Live Security Demonstrations -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- Demo 1: Threshold Recovery (k-of-n) -->
+          <div class="bg-white rounded-2xl border-2 border-emerald-200 p-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center">1</span>
+                <span>Threshold Recovery (k-of-n)</span>
+              </h3>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded-full">LAGRANGE INTERPOLATION</span>
+            </div>
+            <p class="text-xs text-slate-500">Select any <b>k</b> valid encrypted shares above (e.g., 3 of 5) and reconstruct the exact key in memory without storing any plaintext on disk.</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="runThresholdRecovery()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <span>Reconstruct with Selected Shares</span>
+              </button>
+              <button onclick="selectDefaultThresholdShares()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Pick 3 Valid Shares (#1, #3, #5)
+              </button>
+            </div>
+            <div id="custody-demo1-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
+          </div>
+
+          <!-- Demo 2: Theft Resistance (k-1 shares) -->
+          <div class="bg-white rounded-2xl border-2 border-amber-200 p-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                <span>Theft Resistance (k &minus; 1 Shares)</span>
+              </h3>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-full">ZERO KEY LEAKAGE</span>
+            </div>
+            <p class="text-xs text-slate-500">Simulates an attacker stealing <b>k &minus; 1</b> shares (e.g., 2 of 5): verifies the threshold gate blocks recovery and raw Lagrange interpolation leaks zero bits.</p>
+            <button onclick="runTheftResistanceDemo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition flex items-center gap-1.5">
+              <i data-lucide="shield-off" class="w-3.5 h-3.5"></i>
+              <span>Attack with Only (k &minus; 1) Shares</span>
+            </button>
+            <div id="custody-demo2-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
+          </div>
+
+          <!-- Demo 3: Single-Byte Tamper Detection -->
+          <div class="bg-white rounded-2xl border-2 border-rose-200 p-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center">3</span>
+                <span>Single-Byte Tamper Detection</span>
+              </h3>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-800 rounded-full">ARGON2ID + AES-256-GCM</span>
+            </div>
+            <p class="text-xs text-slate-500">Flips a single byte inside an encrypted <code>.eshare</code> ciphertext and proves AES-256-GCM immediately detects tampering and rejects the share.</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="custody-tamper-share-select" class="px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl font-semibold text-slate-700"></select>
+              <button onclick="runTamperDetectionDemo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition flex items-center gap-1.5">
+                <i data-lucide="bug" class="w-3.5 h-3.5"></i>
+                <span>Flip 1 Byte &amp; Verify Rejection</span>
+              </button>
+            </div>
+            <div id="custody-demo3-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
+          </div>
+
+          <!-- Demo 4: Revocation, TTL Expiration & Rotation -->
+          <div class="bg-white rounded-2xl border-2 border-brand-200 p-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-extrabold flex items-center justify-center">4</span>
+                <span>Revocation, Expiration &amp; Key Rotation</span>
+              </h3>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-800 rounded-full">KEY LIFECYCLE</span>
+            </div>
+            <p class="text-xs text-slate-500">Mark the selected key as <b>Revoked</b> or <b>Expired</b>, verify share reconstruction is immediately blocked, then rotate to a fresh active key version (v+1).</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="revokeSelectedCustodyKey()" class="px-3 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition">Revoke (Compromised)</button>
+              <button onclick="expireSelectedCustodyKey()" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition">Simulate TTL Expiry</button>
+              <button onclick="rotateSelectedCustodyKey()" class="px-3 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white transition">Rotate to Fresh Version</button>
+            </div>
+            <div id="custody-demo4-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Card 4: Lifecycle Audit Log -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Custody &amp; Lifecycle Audit Log</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Immutable SQLite event trail of key splits, recoveries, blocked access attempts, tamper rejections, revocations, and rotations.</p>
+          </div>
+          <button onclick="loadCustodyState()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-slate-700">Refresh</button>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-64 overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="py-2 px-3">Timestamp (UTC)</th>
+                <th class="py-2 px-3">Key ID</th>
+                <th class="py-2 px-3">Event</th>
+                <th class="py-2 px-3 text-center">Outcome</th>
+                <th class="py-2 px-3">Details</th>
+              </tr>
+            </thead>
+            <tbody id="custody-audit-tbody" class="divide-y divide-slate-100 text-[11px]">
+              <tr><td colspan="5" class="py-6 text-center text-slate-400">No lifecycle events recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Navigation Footer -->
+      <div class="flex items-center justify-between">
+        <button onclick="switchTab('attack')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          &larr; Back to Attack &amp; NIST
+        </button>
+        <button onclick="switchTab('vault')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          Return to Step 3 (Key Vault)
+        </button>
       </div>
 
     </div>
@@ -1163,6 +1431,8 @@
         loadVaultData();
       } else if (tabId === 'attack') {
         loadAttackContext();
+      } else if (tabId === 'custody') {
+        loadCustodyState();
       }
       lucide.createIcons();
     }
@@ -1184,6 +1454,11 @@
         }
         if (data.has_exploit) {
           document.getElementById('badge-attack').classList.remove('hidden');
+        }
+        if (data.custody_key_count > 0) {
+          const bc = document.getElementById('badge-custody');
+          bc.textContent = data.custody_key_count;
+          bc.classList.remove('hidden');
         }
       } catch (e) {
         console.error(e);
@@ -2898,6 +3173,451 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+    }
+
+    // =========================================================================
+    // TAB 5: MODULE 5 — THRESHOLD KEY PROTECTION & LIFECYCLE MANAGEMENT
+    // =========================================================================
+    const custodyState = {
+      data: null,
+      selectedKeyId: null,
+      selectedShareIndices: new Set(),
+      ttlTimer: null,
+    };
+
+    function setCustodyTtl(seconds) {
+      document.getElementById('custody-ttl').value = seconds;
+    }
+
+    function _formatTtl(sec, status) {
+      if (status !== 'ACTIVE') return '0s';
+      if (sec <= 0) return 'Expired';
+      if (sec < 60) return `${sec}s`;
+      if (sec < 3600) return `${Math.floor(sec / 60)}m ${sec % 60}s`;
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return `${h}h ${m}m`;
+    }
+
+    function _statusBadgeHtml(status) {
+      const map = {
+        ACTIVE: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        EXPIRED: 'bg-amber-100 text-amber-800 border-amber-200',
+        REVOKED: 'bg-red-100 text-red-800 border-red-200',
+        ROTATED: 'bg-slate-200 text-slate-700 border-slate-300',
+      };
+      return `<span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full border ${map[status] || map.ROTATED}">${gcmEsc(status)}</span>`;
+    }
+
+    async function loadCustodyState() {
+      try {
+        const res = await fetch('/api/custody/state');
+        const data = await res.json();
+        renderCustodyState(data);
+        if (!custodyState.ttlTimer) {
+          custodyState.ttlTimer = setInterval(() => {
+            const tab = document.getElementById('tab-custody');
+            if (tab && !tab.classList.contains('hidden') && custodyState.data && custodyState.data.keys.some(k => k.status === 'ACTIVE')) {
+              loadCustodyState();
+            }
+          }, 5000);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderCustodyState(data) {
+      custodyState.data = data;
+      const badge = document.getElementById('badge-custody');
+      if (data.keys && data.keys.length > 0) {
+        badge.textContent = data.keys.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const kdfPill = document.getElementById('custody-kdf-pill');
+      if (kdfPill) kdfPill.textContent = `Argon2id (${data.argon2_backend || 'rfc9106'})`;
+
+      const m3Banner = document.getElementById('custody-module3-banner');
+      const m3Text = document.getElementById('custody-module3-text');
+      const m3Btn = document.getElementById('btn-custody-goto-m3');
+      const btnProtect = document.getElementById('btn-custody-protect');
+
+      if (data.has_module3_vault) {
+        m3Banner.className = "flex items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs";
+        m3Text.innerHTML = `<b>Connected to Module 3 Key Vault:</b> Ready to split HKDF-derived keys from <b>${gcmEsc((data.module3_sources || []).join(', '))}</b>. AES-256 fingerprint: <code class="mono font-bold">${gcmEsc((data.module3_aes_fingerprint || '').slice(0, 16))}...</code>`;
+        m3Btn.classList.add('hidden');
+        btnProtect.disabled = false;
+      } else {
+        m3Banner.className = "flex items-center justify-between gap-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs";
+        m3Text.innerHTML = `<b>Waiting for Module 3 Output:</b> Harvest entropy (Step 1), verify the Security Gate (Step 2), and derive cryptographic keys in Step 3 first.`;
+        m3Btn.classList.remove('hidden');
+        btnProtect.disabled = true;
+      }
+
+      document.getElementById('custody-count-pill').textContent = `${data.keys.length} Managed Key${data.keys.length === 1 ? '' : 's'}`;
+
+      const tbody = document.getElementById('custody-keys-tbody');
+      tbody.innerHTML = '';
+      if (!data.keys.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">No keys protected yet. Derive a key in Step 3 and click <b>Split Key into Encrypted Shares</b> above.</td></tr>';
+        document.getElementById('custody-workspace').classList.add('hidden');
+      } else {
+        if (!custodyState.selectedKeyId || !data.keys.some(k => k.key_id === custodyState.selectedKeyId)) {
+          const activeFirst = data.keys.find(k => k.status === 'ACTIVE') || data.keys[0];
+          custodyState.selectedKeyId = activeFirst.key_id;
+          _resetSelectedSharesForKey(activeFirst);
+        }
+
+        data.keys.forEach(k => {
+          const isSel = k.key_id === custodyState.selectedKeyId;
+          const tr = document.createElement('tr');
+          tr.className = `cursor-pointer transition ${isSel ? 'bg-blue-50/70' : 'hover:bg-slate-50'}`;
+          tr.onclick = () => selectCustodyKey(k.key_id);
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 font-mono font-bold text-slate-800">${gcmEsc(k.key_id)} <span class="text-[10px] font-sans font-semibold text-slate-500">v${k.version}</span></td>
+            <td class="py-2.5 px-3 uppercase font-bold text-[11px] text-slate-700">${gcmEsc(k.key_type)}</td>
+            <td class="py-2.5 px-3 font-mono font-bold text-brand-700">${k.threshold_k}-of-${k.total_shares_n}</td>
+            <td class="py-2.5 px-3 font-mono text-[11px] text-slate-600">${gcmEsc(k.fingerprint_sha256.slice(0, 18))}...</td>
+            <td class="py-2.5 px-3 font-mono font-bold ${k.status === 'ACTIVE' ? 'text-emerald-700' : 'text-slate-400'}">${_formatTtl(k.ttl_remaining_seconds, k.status)}</td>
+            <td class="py-2.5 px-3 text-center">${_statusBadgeHtml(k.status)}</td>
+            <td class="py-2.5 px-3 text-right">
+              <button type="button" onclick="event.stopPropagation(); selectCustodyKey('${gcmEsc(k.key_id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isSel ? 'bg-brand-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                ${isSel ? 'Selected' : 'Inspect'}
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        const selectedKey = data.keys.find(k => k.key_id === custodyState.selectedKeyId);
+        if (selectedKey) {
+          renderCustodyWorkspace(selectedKey);
+        }
+      }
+
+      renderCustodyAuditLog(data.audit_log || []);
+      lucide.createIcons();
+    }
+
+    function _resetSelectedSharesForKey(keyMeta) {
+      custodyState.selectedShareIndices = new Set();
+      const shares = keyMeta.shares || [];
+      for (let i = 0; i < Math.min(keyMeta.threshold_k, shares.length); i++) {
+        custodyState.selectedShareIndices.add(shares[i].share_index);
+      }
+    }
+
+    function selectCustodyKey(keyId) {
+      custodyState.selectedKeyId = keyId;
+      const keyMeta = (custodyState.data?.keys || []).find(k => k.key_id === keyId);
+      if (keyMeta) {
+        _resetSelectedSharesForKey(keyMeta);
+        ['custody-demo1-out', 'custody-demo2-out', 'custody-demo3-out', 'custody-demo4-out'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+        renderCustodyState(custodyState.data);
+      }
+    }
+
+    function renderCustodyWorkspace(keyMeta) {
+      document.getElementById('custody-workspace').classList.remove('hidden');
+      document.getElementById('custody-selected-badge').textContent = `${keyMeta.key_id} (${keyMeta.threshold_k}-of-${keyMeta.total_shares_n} • ${keyMeta.status})`;
+
+      const grid = document.getElementById('custody-shares-grid');
+      const tamperSelect = document.getElementById('custody-tamper-share-select');
+      const prevTamperVal = tamperSelect.value;
+      grid.innerHTML = '';
+      tamperSelect.innerHTML = '';
+
+      (keyMeta.shares || []).forEach(sh => {
+        const checked = custodyState.selectedShareIndices.has(sh.share_index);
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-xl border-2 transition space-y-2 ${checked ? 'border-brand-500 bg-blue-50/40' : 'border-slate-200 bg-slate-50/60'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleShareSelection(${sh.share_index}, this.checked)" class="w-4 h-4 text-brand-600 rounded border-slate-300">
+              <span class="text-xs font-extrabold text-slate-800">Share #${sh.share_index}</span>
+            </label>
+            <button type="button" onclick="downloadCustodyShare('${gcmEsc(keyMeta.key_id)}', ${sh.share_index})" class="text-[10px] font-bold text-brand-600 hover:text-brand-700">.eshare &darr;</button>
+          </div>
+          <div class="text-[10px] text-slate-600 space-y-0.5 font-mono">
+            <div>KDF: ${gcmEsc(sh.kdf)} (${sh.kdf_memory_kib} KiB)</div>
+            <div>AEAD: ${gcmEsc(sh.cipher)}</div>
+            <div>CT: ${sh.ciphertext_bytes} B &bull; IV: ${gcmEsc(sh.nonce_preview)}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+
+        const opt = document.createElement('option');
+        opt.value = sh.share_index;
+        opt.textContent = `Share #${sh.share_index} (.eshare)`;
+        tamperSelect.appendChild(opt);
+      });
+      if (prevTamperVal && [...tamperSelect.options].some(o => o.value === prevTamperVal)) {
+        tamperSelect.value = prevTamperVal;
+      }
+    }
+
+    function toggleShareSelection(shareIndex, isChecked) {
+      if (isChecked) custodyState.selectedShareIndices.add(shareIndex);
+      else custodyState.selectedShareIndices.delete(shareIndex);
+      const selectedKey = (custodyState.data?.keys || []).find(k => k.key_id === custodyState.selectedKeyId);
+      if (selectedKey) renderCustodyWorkspace(selectedKey);
+    }
+
+    function selectDefaultThresholdShares() {
+      const selectedKey = (custodyState.data?.keys || []).find(k => k.key_id === custodyState.selectedKeyId);
+      if (!selectedKey) return;
+      const allIdx = (selectedKey.shares || []).map(s => s.share_index);
+      custodyState.selectedShareIndices.clear();
+      const picks = allIdx.length >= 5 && selectedKey.threshold_k === 3 ? [1, 3, 5] : allIdx.slice(0, selectedKey.threshold_k);
+      picks.forEach(i => custodyState.selectedShareIndices.add(i));
+      renderCustodyWorkspace(selectedKey);
+      showToast(`Selected shares ${picks.map(i => '#' + i).join(', ')} for threshold recovery.`, "info");
+    }
+
+    function renderCustodyAuditLog(events) {
+      const tbody = document.getElementById('custody-audit-tbody');
+      tbody.innerHTML = '';
+      if (!events.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">No lifecycle events recorded yet.</td></tr>';
+        return;
+      }
+      const badgeStyles = {
+        SUCCESS: 'bg-emerald-100 text-emerald-800',
+        BLOCKED: 'bg-amber-100 text-amber-800',
+        REJECTED: 'bg-red-100 text-red-800',
+        REVOKED: 'bg-red-100 text-red-800',
+        EXPIRED: 'bg-amber-100 text-amber-800',
+        ROTATED: 'bg-blue-100 text-blue-800',
+      };
+      events.forEach(ev => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 px-3 font-mono text-slate-500 whitespace-nowrap">${gcmEsc(ev.timestamp_utc)}</td>
+          <td class="py-2 px-3 font-mono font-bold text-slate-700 whitespace-nowrap">${gcmEsc(ev.key_id)}</td>
+          <td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap">${gcmEsc(ev.event_type)}</td>
+          <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeStyles[ev.outcome] || 'bg-slate-100 text-slate-700'}">${gcmEsc(ev.outcome)}</span></td>
+          <td class="py-2 px-3 text-slate-600">${gcmEsc(ev.detail)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function protectModule3Key() {
+      const keyType = document.getElementById('custody-key-type').value;
+      const k = parseInt(document.getElementById('custody-k').value) || 3;
+      const n = parseInt(document.getElementById('custody-n').value) || 5;
+      const ttl = parseInt(document.getElementById('custody-ttl').value) || 3600;
+      const passphrase = document.getElementById('custody-passphrase').value;
+
+      if (passphrase.length < 8) {
+        showToast("Share custody passphrase must be at least 8 characters.", "error");
+        return;
+      }
+
+      const btn = document.getElementById('btn-custody-protect');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/custody/protect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key_type: keyType, threshold_k: k, total_shares_n: n, ttl_seconds: ttl, passphrase })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Could not protect key.", "error");
+          return;
+        }
+        document.getElementById('custody-demo-passphrase').value = passphrase;
+        custodyState.selectedKeyId = data.key.key_id;
+        _resetSelectedSharesForKey(data.key);
+        renderCustodyState(data.state);
+        showToast(`Split ${data.key.key_id} into ${k}-of-${n} Argon2id + AES-256-GCM shares.`, "success");
+      } catch (e) {
+        showToast(e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runThresholdRecovery() {
+      if (!custodyState.selectedKeyId) return;
+      const indices = Array.from(custodyState.selectedShareIndices).sort((a, b) => a - b);
+      const passphrase = document.getElementById('custody-demo-passphrase').value;
+      const box = document.getElementById('custody-demo1-out');
+
+      try {
+        const res = await fetch('/api/custody/reconstruct', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key_id: custodyState.selectedKeyId, share_indices: indices, passphrase })
+        });
+        const data = await res.json();
+        box.classList.remove('hidden');
+        if (res.ok) {
+          box.className = "p-3 rounded-xl text-xs space-y-1.5 bg-emerald-50 border border-emerald-200 text-emerald-950";
+          box.innerHTML = `
+            <div class="font-bold text-emerald-800">&check; Key Reconstructed via GF(2<sup>8</sup>) Lagrange Interpolation (Shares ${indices.map(i => '#' + i).join(', ')})</div>
+            <div><b>Recovered Key:</b> <span class="mono break-all select-all font-semibold">${gcmEsc(data.recovered_key_hex)}</span></div>
+            <div><b>SHA-256 Fingerprint Match:</b> ${data.fingerprint_verified ? '&check; Verified' : '&times; Mismatch'} ${data.matches_module3_key ? ' &bull; &check; Exact match with Module 3 derived key' : ''}</div>
+          `;
+          renderCustodyState(data.state);
+          showToast("Threshold recovery succeeded and fingerprint verified.", "success");
+        } else {
+          box.className = "p-3 rounded-xl text-xs space-y-1.5 bg-red-50 border border-red-200 text-red-900";
+          box.innerHTML = `<div class="font-bold">&times; Reconstruction Blocked (${res.status})</div><div>${gcmEsc(data.detail || 'Blocked')}</div>`;
+          loadCustodyState();
+          showToast(data.detail || "Reconstruction blocked.", "error");
+        }
+      } catch (e) {
+        showToast(e.message, "error");
+      }
+    }
+
+    async function runTheftResistanceDemo() {
+      if (!custodyState.selectedKeyId) return;
+      const passphrase = document.getElementById('custody-demo-passphrase').value;
+      const box = document.getElementById('custody-demo2-out');
+
+      try {
+        const res = await fetch('/api/custody/demo/theft', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key_id: custodyState.selectedKeyId, passphrase })
+        });
+        const data = await res.json();
+        box.classList.remove('hidden');
+        if (!res.ok) {
+          box.className = "p-3 rounded-xl text-xs bg-red-50 border border-red-200 text-red-900";
+          box.textContent = data.detail || "Demo failed.";
+          return;
+        }
+        const d = data.demo;
+        box.className = "p-3 rounded-xl text-xs space-y-1.5 bg-amber-50 border border-amber-200 text-amber-950";
+        box.innerHTML = `
+          <div class="font-bold text-amber-900">&check; Theft Resistance Verified (${d.stolen_count} of ${d.threshold_k} shares stolen: ${d.stolen_share_indices.map(i => '#' + i).join(', ')})</div>
+          <div><b>Guarded Gate:</b> ${d.guarded_blocked ? 'BLOCKED' : 'FAILED'} (${gcmEsc(d.guarded_error)})</div>
+          <div><b>Attacker Raw Lagrange Output:</b> <span class="mono break-all">${gcmEsc(d.attacker_interpolated_hex)}</span></div>
+          <div><b>Key Divergence:</b> ${d.differing_bits}/${d.total_bits} bits differ &bull; AES-GCM decrypt: <b>${d.gcm_decrypt_rejected ? 'REJECTED (InvalidTag)' : 'Failed'}</b> &bull; Perfect secrecy: <b>${d.consistent_byte0_candidates}/256</b> byte candidates equally valid (0 bits leaked).</div>
+        `;
+        renderCustodyState(data.state);
+        showToast("Theft resistance confirmed: k-1 shares leak zero key information.", "success");
+      } catch (e) {
+        showToast(e.message, "error");
+      }
+    }
+
+    async function runTamperDetectionDemo() {
+      if (!custodyState.selectedKeyId) return;
+      const shareIdx = parseInt(document.getElementById('custody-tamper-share-select').value) || 1;
+      const passphrase = document.getElementById('custody-demo-passphrase').value;
+      const box = document.getElementById('custody-demo3-out');
+
+      try {
+        const res = await fetch('/api/custody/demo/tamper', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key_id: custodyState.selectedKeyId, share_index: shareIdx, passphrase, byte_offset: 0 })
+        });
+        const data = await res.json();
+        box.classList.remove('hidden');
+        if (!res.ok) {
+          box.className = "p-3 rounded-xl text-xs bg-red-50 border border-red-200 text-red-900";
+          box.textContent = data.detail || "Tamper demo failed.";
+          return;
+        }
+        const d = data.demo;
+        box.className = "p-3 rounded-xl text-xs space-y-1.5 bg-rose-50 border border-rose-200 text-rose-950";
+        box.innerHTML = `
+          <div class="font-bold text-rose-800">&check; Single-Byte Tampering Detected &amp; Rejected on Share #${d.share_index}</div>
+          <div><b>Byte Modified:</b> Ciphertext offset ${d.byte_offset} flipped <span class="mono font-bold">${gcmEsc(d.original_byte_hex)} &rarr; ${gcmEsc(d.modified_byte_hex)}</span></div>
+          <div><b>AES-256-GCM Response:</b> ${gcmEsc(d.rejection_reason)}</div>
+        `;
+        renderCustodyState(data.state);
+        showToast(`Tamper detected on Share #${d.share_index}: AES-256-GCM rejected modified ciphertext.`, "success");
+      } catch (e) {
+        showToast(e.message, "error");
+      }
+    }
+
+    async function revokeSelectedCustodyKey() {
+      if (!custodyState.selectedKeyId) return;
+      const box = document.getElementById('custody-demo4-out');
+      try {
+        const res = await fetch('/api/custody/revoke', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key_id: custodyState.selectedKeyId, reason: "Compromised during security incident" })
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.detail || "Revocation failed.", "error"); return; }
+        box.classList.remove('hidden');
+        box.className = "p-3 rounded-xl text-xs space-y-1 bg-red-50 border border-red-200 text-red-900";
+        box.innerHTML = `<div class="font-bold">&times; Key ${gcmEsc(data.key.key_id)} REVOKED</div><div>Try clicking <b>Reconstruct with Selected Shares</b> in Demo 1 to verify access is now blocked, or click <b>Rotate to Fresh Version</b>.</div>`;
+        renderCustodyState(data.state);
+        showToast(`Key ${data.key.key_id} revoked. Access is now blocked.`, "info");
+      } catch (e) {
+        showToast(e.message, "error");
+      }
+    }
+
+    async function expireSelectedCustodyKey() {
+      if (!custodyState.selectedKeyId) return;
+      const box = document.getElementById('custody-demo4-out');
+      try {
+        const res = await fetch('/api/custody/expire', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key_id: custodyState.selectedKeyId })
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.detail || "Expiration failed.", "error"); return; }
+        box.classList.remove('hidden');
+        box.className = "p-3 rounded-xl text-xs space-y-1 bg-amber-50 border border-amber-200 text-amber-950";
+        box.innerHTML = `<div class="font-bold">&times; Key ${gcmEsc(data.key.key_id)} EXPIRED (TTL Elapsed)</div><div>Click <b>Reconstruct with Selected Shares</b> in Demo 1 to confirm expired keys are blocked, then click <b>Rotate to Fresh Version</b>.</div>`;
+        renderCustodyState(data.state);
+        showToast(`Key ${data.key.key_id} marked EXPIRED.`, "info");
+      } catch (e) {
+        showToast(e.message, "error");
+      }
+    }
+
+    async function rotateSelectedCustodyKey() {
+      if (!custodyState.selectedKeyId) return;
+      const passphrase = document.getElementById('custody-demo-passphrase').value;
+      const box = document.getElementById('custody-demo4-out');
+      try {
+        const res = await fetch('/api/custody/rotate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key_id: custodyState.selectedKeyId, passphrase })
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.detail || "Rotation failed.", "error"); return; }
+        custodyState.selectedKeyId = data.new_key.key_id;
+        _resetSelectedSharesForKey(data.new_key);
+        box.classList.remove('hidden');
+        box.className = "p-3 rounded-xl text-xs space-y-1 bg-emerald-50 border border-emerald-200 text-emerald-950";
+        box.innerHTML = `<div class="font-bold">&check; Rotated ${gcmEsc(data.previous_key.key_id)} (${gcmEsc(data.previous_key.status)}) &rarr; ${gcmEsc(data.new_key.key_id)} (ACTIVE, v${data.new_key.version})</div><div>Generated fresh key material, ${data.new_key.threshold_k}-of-${data.new_key.total_shares_n} new Shamir shares, fresh Argon2id salts, and fresh TTL.</div>`;
+        renderCustodyState(data.state);
+        showToast(`Rotated to fresh key version ${data.new_key.key_id}.`, "success");
+      } catch (e) {
+        showToast(e.message, "error");
+      }
+    }
+
+    function downloadCustodyShare(keyId, shareIndex) {
+      _safeDownload(`/api/custody/share/${encodeURIComponent(keyId)}/${shareIndex}`, `${keyId}_share_${shareIndex}.eshare`);
+    }
+
+    function exportCustodyMetadata() {
+      _safeDownload('/api/custody/metadata-export', 'fluxora_custody_metadata.json');
     }
   </script>
 </body>

@@ -69,6 +69,30 @@ def selftest() -> int:
     result = attack.run_low_entropy_exploit(conditioned_aes_key=vault["aes_key"])
     ok = ok and result["weak_compromised"] and not result["strong_compromised"]
     print(f"weak key cracked={result['weak_compromised']}, gated key cracked={result['strong_compromised']}")
+    print("7. Module 5 threshold custody & lifecycle ...", end=" ")
+    from core import lifecycle_vault
+    cv = lifecycle_vault.KeyLifecycleVault(":memory:")
+    kmeta = cv.register_key(vault["aes_key"], "selftest-passphrase", threshold_k=3, total_shares_n=5, ttl_seconds=300)
+    rec = cv.reconstruct_key(kmeta["key_id"], [1, 3, 5], "selftest-passphrase")
+    theft = cv.run_theft_resistance_demo(kmeta["key_id"], "selftest-passphrase")
+    tamper = cv.run_tamper_detection_demo(kmeta["key_id"], 2, "selftest-passphrase")
+    cv.revoke_key(kmeta["key_id"], "selftest revocation")
+    revoked_blocked = False
+    try:
+        cv.reconstruct_key(kmeta["key_id"], [1, 2, 3], "selftest-passphrase")
+    except lifecycle_vault.LifecyclePolicyError:
+        revoked_blocked = True
+    rot = cv.rotate_key(kmeta["key_id"], os.urandom(32), "selftest-passphrase")
+    ok_m5 = (
+        rec["recovered_key_bytes"] == vault["aes_key"]
+        and theft["zero_information_leaked"]
+        and tamper["tamper_detected"]
+        and revoked_blocked
+        and rot["new_key"]["version"] == 2
+    )
+    cv.close()
+    ok = ok and ok_m5
+    print("3-of-5 recovery, theft, tamper, revoke & rotate OK" if ok_m5 else "FAILED")
     print("SELFTEST " + ("PASSED" if ok and vault["gcm_verified"] else "FAILED"))
     return 0 if ok and vault["gcm_verified"] else 1
 
