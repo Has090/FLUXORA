@@ -20,8 +20,12 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from core import analyzer, attack, gcm_trace, ingestion, keyderive, nist_tests, report, vault_store
-from core.harvester import LiveEntropyHarvester, diff_to_lsb_map_b64, encode_bgr_b64
+from core import report
+from core.analyze import analyzer
+from core.attack_nist import attack, nist_tests
+from core.harvest import ingestion
+from core.harvest.harvester import LiveEntropyHarvester, diff_to_lsb_map_b64, encode_bgr_b64
+from core.key_vault import gcm_trace, keyderive, vault_store
 
 app = FastAPI(title="FLUXORA API", version="2.0")
 
@@ -53,6 +57,7 @@ class BackendState:
         self.exploit_total: int = attack.SEARCH_SPACE
         self.exploit_used_vault_key: bool = False
         self.exploit_error: Optional[str] = None
+        self.exploit_preview: Optional[Dict[str, str]] = None
 
 
 state = BackendState()
@@ -88,6 +93,10 @@ class VerifyGcmRequest(BaseModel):
 class GcmTraceRequest(BaseModel):
     plaintext: str
     tamper: bool = False
+
+
+class ExploitRequest(BaseModel):
+    plaintext: str = "CONFIDENTIAL: Transfer $50,000 to Account #98412"
 
 
 class SaveVaultRequest(BaseModel):
@@ -492,9 +501,13 @@ def gcm_live_trace(req: GcmTraceRequest):
 
 
 @app.post("/api/exploit")
-def run_exploit():
+def run_exploit(req: Optional[ExploitRequest] = None):
+    msg = (req.plaintext.strip() if req and req.plaintext else "") or "CONFIDENTIAL: Transfer $50,000 to Account #98412"
     conditioned_key = state.vault["aes_key"] if state.vault else None
-    result = attack.run_low_entropy_exploit(conditioned_aes_key=conditioned_key)
+    result = attack.run_low_entropy_exploit(
+        conditioned_aes_key=conditioned_key,
+        sample_message=msg.encode("utf-8"),
+    )
     state.exploit = result
     state.exploit_phase = "done"
     state.exploit_done = attack.SEARCH_SPACE
@@ -503,7 +516,12 @@ def run_exploit():
 
 
 @app.post("/api/exploit/start")
-def start_exploit():
+def start_exploit(req: Optional[ExploitRequest] = None):
+    msg = (req.plaintext.strip() if req and req.plaintext else "")
+    if req is not None and not msg:
+        raise HTTPException(status_code=400, detail="Enter a secret message to encrypt and attack.")
+    sample_bytes = (msg or "CONFIDENTIAL: Transfer $50,000 to Account #98412").encode("utf-8")
+
     with _exploit_lock:
         if state.exploit_running:
             return {"success": True, "running": True}
@@ -513,6 +531,7 @@ def start_exploit():
         state.exploit_total = attack.SEARCH_SPACE
         state.exploit_used_vault_key = state.vault is not None
         state.exploit_error = None
+        state.exploit_preview = None
         conditioned_key = state.vault["aes_key"] if state.vault else None
 
     def _worker() -> None:
@@ -522,9 +541,14 @@ def start_exploit():
                 state.exploit_done = done
                 state.exploit_total = total
 
+            def _setup(preview: Dict[str, str]) -> None:
+                state.exploit_preview = preview
+
             res = attack.run_low_entropy_exploit(
                 conditioned_aes_key=conditioned_key,
+                sample_message=sample_bytes,
                 progress_cb=_cb,
+                setup_cb=_setup,
             )
             state.exploit = res
             state.exploit_phase = "done"
@@ -549,6 +573,7 @@ def exploit_status():
         "used_vault_key": state.exploit_used_vault_key,
         "has_vault": state.vault is not None,
         "error": state.exploit_error,
+        "preview": state.exploit_preview,
         "result": state.exploit,
     }
 

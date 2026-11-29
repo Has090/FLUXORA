@@ -10,7 +10,11 @@ import os
 import numpy as np
 import pytest
 
-from core import analyzer, attack, ingestion, keyderive, nist_tests, report, vault_store
+from core import report
+from core.analyze import analyzer
+from core.attack_nist import attack, nist_tests
+from core.harvest import ingestion
+from core.key_vault import keyderive, vault_store
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -103,7 +107,7 @@ def test_list_input_devices_filters_disabled_and_virtual_devices(monkeypatch):
 
 def test_live_harvester_streams_camera_and_mic(monkeypatch):
     import time
-    from core.harvester import LiveEntropyHarvester
+    from core.harvest.harvester import LiveEntropyHarvester
 
     monkeypatch.setattr(ingestion, "cv2", FakeCV)
     monkeypatch.setattr(ingestion, "sd", FakeSD)

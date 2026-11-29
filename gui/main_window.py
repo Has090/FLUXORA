@@ -18,7 +18,9 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from core import analyzer, ingestion, report
+from core import report
+from core.analyze import analyzer
+from core.harvest import ingestion
 
 from . import theme
 from .state import AppState

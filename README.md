@@ -62,15 +62,19 @@ python main.py --selftest
 
 ```text
 main.py                 Application entry point (WebView2 / --browser / --qt / --selftest)
-core/                   Pure backend logic (GUI-independent)
-  ingestion.py            Module 1a: webcam & enabled-microphone LSB capture
-  harvester.py            Module 1b: continuous live streaming, LSB noise map & rolling SHA-256
-  analyzer.py             Module 2:  statistics, 64B window features, NIST SP 800-90B default gate & optional Isolation Forest
-  keyderive.py            Module 3:  RFC 5869 HKDF-SHA256, AES-GCM verification, ECDSA P-256
-  gcm_trace.py            Module 3b: step-by-step AES-256-GCM trace for the live encrypt / decrypt animation
-  nist_tests.py           Module 4a: NIST SP 800-22 (Monobit, Runs, Block Frequency)
-  attack.py               Module 4b: 2^20 low-entropy key recovery exploit demo
-  vault_store.py          Passphrase-encrypted .evault storage (Scrypt + AES-256-GCM) & PEM export
+core/                   Pure backend logic (organized by module)
+  harvest/                Module 1: Physical Sensors
+    ingestion.py            webcam & enabled-microphone LSB capture
+    harvester.py            continuous live streaming & rolling SHA-256
+  analyze/                Module 2: Security Gate
+    analyzer.py             statistics, 64B window features, NIST SP 800-90B & Isolation Forest
+  key_vault/              Module 3: Key Vault
+    keyderive.py            RFC 5869 HKDF-SHA256, AES-GCM verification, ECDSA P-256
+    gcm_trace.py            step-by-step AES-256-GCM trace for live encrypt / decrypt walkthrough
+    vault_store.py          passphrase-encrypted .evault storage (Scrypt + AES-256-GCM) & PEM export
+  attack_nist/            Module 4: Attack & NIST
+    nist_tests.py           NIST SP 800-22 (Monobit, Runs, Block Frequency)
+    attack.py               real 2^20 ciphertext-only AES-256-GCM brute-force exploit
   report.py               Markdown session audit report builder
 web/
   server.py               FastAPI REST backend bridging core/ modules to the UI

@@ -907,26 +907,54 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900">Cryptanalytic Exploit Demo: 2<sup>20</sup> Low-Entropy Key Recovery</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Simulates an adversary searching all <b>1,048,576 (2<sup>20</sup>)</b> candidate seeds against AES-256-GCM: an unverified low-entropy key cracks in seconds while your gated HKDF key resists search.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Encrypt your own text under two AES-256-GCM keys — an insecure 20-bit seed key vs. your gate-approved 256-bit HKDF key — then run a real ciphertext-only brute-force decryption across all <b>1,048,576 (2<sup>20</sup>)</b> candidates.</p>
           </div>
           <span id="exploit-target-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">Target: Standalone 256-bit Key</span>
         </div>
 
+        <!-- How it works (plain English) -->
+        <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs text-slate-700 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <span class="font-bold text-slate-900 block mb-0.5">How does the attacker know it found the right key?</span>
+            The attacker only gets the public <b>nonce + ciphertext</b> (never either key) and runs real <code class="mono text-[11px]">AESGCM.decrypt()</code> on every candidate. Wrong keys fail AES-GCM's 128-bit authentication tag (<code class="mono text-[11px]">InvalidTag</code>); only the true key unlocks the tag and reveals your text.
+          </div>
+          <div>
+            <span class="font-bold text-slate-900 block mb-0.5">Why does one crack and the other survive?</span>
+            The insecure key comes from a <b>20-bit seed</b> (2<sup>20</sup> = 1,048,576 possible keys), so searching all 2<sup>20</sup> seeds is guaranteed to hit it. Your gated HKDF key has <b>256-bit entropy</b> (2<sup>256</sup> keys), so testing 2<sup>20</sup> seeds covers ~0% of its keyspace and gets 1,048,576 <code class="mono text-[11px]">InvalidTag</code> rejections.
+          </div>
+        </div>
+
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <button onclick="runExploit()" id="btn-run-exploit" class="py-2.5 px-5 rounded-xl font-bold text-xs bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-500/20 transition flex items-center justify-center space-x-2">
-              <i data-lucide="flame" class="w-4 h-4"></i>
-              <span>Execute 2<sup>20</sup> Brute-Force Exploit</span>
-            </button>
-            <div class="flex-1 sm:text-right text-xs text-slate-600 font-medium" id="exploit-progress-text">
-              Ready to run real-time exhaustive key search across 1,048,576 candidates.
+          <div class="space-y-1.5">
+            <label for="input-exploit-plaintext" class="block text-xs font-bold text-slate-700">Secret Text to Encrypt &amp; Attack</label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input type="text" id="input-exploit-plaintext" value="Transfer $50,000 to Account #98412" placeholder="Type any secret message to encrypt with both keys..." class="flex-1 px-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-xl font-medium text-slate-800 focus:ring-brand-500 focus:border-brand-500">
+              <button onclick="runExploit()" id="btn-run-exploit" class="py-2.5 px-5 rounded-xl font-bold text-xs bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-500/20 transition flex items-center justify-center space-x-2 shrink-0">
+                <i data-lucide="flame" class="w-4 h-4"></i>
+                <span>Encrypt &amp; Run 2<sup>20</sup> Brute Force</span>
+              </button>
+            </div>
+            <div class="text-[11px] text-slate-500 font-medium" id="exploit-progress-text">
+              Enter any text above and run real AES-256-GCM decryption trials across all 1,048,576 (2<sup>20</sup>) seeds.
+            </div>
+          </div>
+
+          <!-- Live Intercepted Ciphertexts (shown once encryption begins) -->
+          <div id="exploit-cipher-preview" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            <div class="p-2.5 rounded-lg bg-white border border-red-200 text-[11px]">
+              <span class="block text-[10px] uppercase font-bold text-red-700 mb-0.5">Intercepted Ciphertext &bull; Insecure 20-bit Key</span>
+              <div id="exp-live-weak-ct" class="mono text-[10px] text-slate-600 break-all"></div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-emerald-200 text-[11px]">
+              <span class="block text-[10px] uppercase font-bold text-emerald-700 mb-0.5">Intercepted Ciphertext &bull; Gate-Approved HKDF Key</span>
+              <div id="exp-live-strong-ct" class="mono text-[10px] text-slate-600 break-all"></div>
             </div>
           </div>
 
           <!-- Live Animated Progress Bar -->
           <div id="exploit-progress-wrap" class="hidden space-y-1.5">
             <div class="flex justify-between text-[11px] font-mono text-slate-600">
-              <span id="exploit-phase-label">Enumerating candidates...</span>
+              <span id="exploit-phase-label">Running real AES-GCM decryption trials...</span>
               <span id="exploit-pct-label">0%</span>
             </div>
             <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
@@ -943,24 +971,24 @@
             <div class="flex items-center justify-between pb-3 border-b border-red-100">
               <span class="text-sm font-bold text-red-950 flex items-center space-x-2">
                 <i data-lucide="unlock" class="w-4 h-4 text-red-600"></i>
-                <span>Unverified Weak Key (20-bit Seed)</span>
+                <span>Insecure Key (20-bit Seed)</span>
               </span>
-              <span class="px-2.5 py-0.5 text-[11px] font-extrabold bg-red-100 text-red-800 rounded-full border border-red-300">COMPROMISED</span>
+              <span class="px-2.5 py-0.5 text-[11px] font-extrabold bg-red-100 text-red-800 rounded-full border border-red-300">CRACKED</span>
             </div>
 
             <div class="space-y-3 text-xs">
               <div class="grid grid-cols-2 gap-2">
                 <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span class="block text-[10px] uppercase font-bold text-slate-500">Elapsed &amp; Attempts</span>
+                  <span class="block text-[10px] uppercase font-bold text-slate-500">AES-GCM Trials &amp; Time</span>
                   <span id="exp-weak-time" class="font-bold text-slate-800"></span>
                 </div>
                 <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span class="block text-[10px] uppercase font-bold text-slate-500">Measured Search Speed</span>
+                  <span class="block text-[10px] uppercase font-bold text-slate-500">Real Decrypt Speed</span>
                   <span id="exp-weak-speed" class="font-bold text-red-700 font-mono"></span>
                 </div>
               </div>
               <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span class="block text-[10px] uppercase font-bold text-slate-500">Recovered 20-bit Seed Integer</span>
+                <span class="block text-[10px] uppercase font-bold text-slate-500">GCM Tag Verified at Seed</span>
                 <span id="exp-weak-seed" class="mono font-bold text-red-600"></span>
               </div>
               <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
@@ -968,8 +996,8 @@
                 <span id="exp-weak-key" class="mono font-bold text-slate-800 break-all"></span>
               </div>
               <div class="p-2.5 rounded-lg bg-red-50 border border-red-200">
-                <span class="block text-[10px] uppercase font-bold text-red-700">Exposed Secret Plaintext</span>
-                <span id="exp-weak-plain" class="mono font-bold text-red-900"></span>
+                <span class="block text-[10px] uppercase font-bold text-red-700">Decrypted Plaintext (Exposed)</span>
+                <span id="exp-weak-plain" class="mono font-bold text-red-900 break-all"></span>
               </div>
             </div>
           </div>
@@ -979,33 +1007,33 @@
             <div class="flex items-center justify-between pb-3 border-b border-emerald-100">
               <span class="text-sm font-bold text-emerald-950 flex items-center space-x-2">
                 <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
-                <span>Gate-Approved HKDF Key</span>
+                <span>Gate-Approved HKDF Key (256-bit)</span>
               </span>
-              <span class="px-2.5 py-0.5 text-[11px] font-extrabold bg-emerald-100 text-emerald-800 rounded-full border border-emerald-300">SECURE / SURVIVED</span>
+              <span class="px-2.5 py-0.5 text-[11px] font-extrabold bg-emerald-100 text-emerald-800 rounded-full border border-emerald-300">SURVIVED</span>
             </div>
 
             <div class="space-y-3 text-xs">
               <div class="grid grid-cols-2 gap-2">
                 <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span class="block text-[10px] uppercase font-bold text-slate-500">Elapsed &amp; Attempts</span>
+                  <span class="block text-[10px] uppercase font-bold text-slate-500">AES-GCM Trials &amp; Time</span>
                   <span id="exp-strong-time" class="font-bold text-slate-800"></span>
                 </div>
                 <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span class="block text-[10px] uppercase font-bold text-slate-500">2<sup>256</sup> Brute-Force Time</span>
+                  <span class="block text-[10px] uppercase font-bold text-slate-500">Full 2<sup>256</sup> Space Time</span>
                   <span id="exp-strong-margin" class="font-bold text-emerald-700 font-mono">~10<sup>63</sup> years</span>
                 </div>
               </div>
               <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span class="block text-[10px] uppercase font-bold text-slate-500">Candidate Match Status</span>
-                <span class="font-bold text-emerald-700">0 / 1,048,576 matched &bull; Search space exhausted</span>
+                <span class="block text-[10px] uppercase font-bold text-slate-500">GCM Tag Verification Result</span>
+                <span class="font-bold text-emerald-700">0 / 1,048,576 valid tags &bull; 1,048,576 InvalidTag rejections</span>
               </div>
               <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span class="block text-[10px] uppercase font-bold text-slate-500">Target HKDF AES-256 Key</span>
-                <span id="exp-strong-key" class="mono font-bold text-slate-800 break-all"></span>
+                <span class="block text-[10px] uppercase font-bold text-slate-500">Recovered Key</span>
+                <span id="exp-strong-key" class="mono font-bold text-slate-500">Not found (keyspace is 2^256, not 2^20)</span>
               </div>
               <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
-                <span class="block text-[10px] uppercase font-bold text-emerald-700">Cryptanalytic Security Verdict</span>
-                <span class="font-bold text-emerald-900">&check; Zero candidate matches &bull; Confidentiality fully preserved</span>
+                <span class="block text-[10px] uppercase font-bold text-emerald-700">Decrypted Plaintext</span>
+                <span class="font-bold text-emerald-900">&check; Unreadable &mdash; ciphertext stayed locked after all 2<sup>20</sup> trials</span>
               </div>
             </div>
           </div>
@@ -2637,15 +2665,30 @@
       const btn = document.getElementById('btn-run-exploit');
       const wrap = document.getElementById('exploit-progress-wrap');
       const text = document.getElementById('exploit-progress-text');
+      const input = document.getElementById('input-exploit-plaintext');
+      const plaintext = input ? input.value.trim() : "";
+      if (!plaintext) {
+        showToast("Enter a secret message to encrypt and attack.", "error");
+        return;
+      }
+
       btn.disabled = true;
       wrap.classList.remove('hidden');
-      text.textContent = "Launching real-time exhaustive search over 1,048,576 candidate seeds...";
+      document.getElementById('exploit-results-grid').classList.add('hidden');
+      text.textContent = "Encrypting your text under both keys and running real AES-256-GCM decryption trials...";
 
       try {
-        const res = await fetch('/api/exploit/start', { method: 'POST' });
-        if (!res.ok) throw new Error("Failed to start brute-force simulation.");
+        const res = await fetch('/api/exploit/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plaintext })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Failed to start brute-force simulation.");
+        }
         if (exploitPollInterval) clearInterval(exploitPollInterval);
-        exploitPollInterval = setInterval(pollExploitProgress, 80);
+        exploitPollInterval = setInterval(pollExploitProgress, 100);
       } catch (e) {
         btn.disabled = false;
         showToast(e.message, "error");
@@ -2661,6 +2704,12 @@
         if (!exploitPollInterval) return;
         updateExploitTargetPill(st.has_vault);
 
+        if (st.preview) {
+          document.getElementById('exploit-cipher-preview').classList.remove('hidden');
+          document.getElementById('exp-live-weak-ct').textContent = `nonce: ${st.preview.weak_nonce_hex} | ct+tag: ${st.preview.weak_ciphertext_hex}`;
+          document.getElementById('exp-live-strong-ct').textContent = `nonce: ${st.preview.strong_nonce_hex} | ct+tag: ${st.preview.strong_ciphertext_hex}`;
+        }
+
         const bar = document.getElementById('exploit-progress-bar');
         const phaseLbl = document.getElementById('exploit-phase-label');
         const pctLbl = document.getElementById('exploit-pct-label');
@@ -2670,10 +2719,10 @@
         pctLbl.textContent = `${pct}% (${st.done.toLocaleString()} / ${st.total.toLocaleString()})`;
 
         if (st.phase === 'weak') {
-          phaseLbl.textContent = "Phase 1/2: Cracking Unverified 20-bit Seed Key...";
+          phaseLbl.textContent = "Phase 1/2: Trying AESGCM.decrypt() on Insecure 20-bit Seed Ciphertext...";
           bar.className = "bg-red-600 h-full rounded-full transition-all duration-75";
         } else if (st.phase === 'strong') {
-          phaseLbl.textContent = "Phase 2/2: Testing 2^20 Space Against Gate-Approved HKDF Key...";
+          phaseLbl.textContent = "Phase 2/2: Trying AESGCM.decrypt() on Gate-Approved HKDF Ciphertext...";
           bar.className = "bg-emerald-600 h-full rounded-full transition-all duration-75";
         }
 
@@ -2689,12 +2738,12 @@
           if (st.result) {
             bar.style.width = "100%";
             pctLbl.textContent = "100%";
-            phaseLbl.textContent = "Completed 2^20 Exhaustive Search";
+            phaseLbl.textContent = "Completed 2^20 Real AES-256-GCM Brute-Force Trials";
             renderExploitResult(st.result);
             document.getElementById('exploit-progress-text').textContent =
-              "Exploit finished: Unverified 20-bit key cracked; Gate-approved HKDF key survived intact.";
+              "Finished: Insecure 20-bit key decrypted your text; Gate-approved HKDF ciphertext rejected all 1,048,576 guesses.";
             document.getElementById('badge-attack').classList.remove('hidden');
-            showToast("Brute-force simulation finished: HKDF key survived.", "success");
+            showToast("Brute-force finished: 20-bit key cracked, HKDF key survived.", "success");
           }
         }
       } catch (e) {
@@ -2706,17 +2755,22 @@
 
     function renderExploitResult(exp) {
       const weakSpeed = exp.weak_elapsed_sec > 0
-        ? Math.round(exp.weak_attempts / exp.weak_elapsed_sec).toLocaleString() + " keys/s"
+        ? Math.round(exp.weak_attempts / exp.weak_elapsed_sec).toLocaleString() + " decrypts/s"
         : "—";
 
-      document.getElementById('exp-weak-time').textContent = `${exp.weak_attempts.toLocaleString()} / ${exp.search_space.toLocaleString()} in ${exp.weak_elapsed_sec.toFixed(3)}s`;
+      if (exp.weak_ciphertext_hex && exp.strong_ciphertext_hex) {
+        document.getElementById('exploit-cipher-preview').classList.remove('hidden');
+        document.getElementById('exp-live-weak-ct').textContent = `nonce: ${exp.weak_nonce_hex || ''} | ct+tag: ${exp.weak_ciphertext_hex}`;
+        document.getElementById('exp-live-strong-ct').textContent = `nonce: ${exp.strong_nonce_hex || ''} | ct+tag: ${exp.strong_ciphertext_hex}`;
+      }
+
+      document.getElementById('exp-weak-time').textContent = `${exp.weak_attempts.toLocaleString()} / ${exp.search_space.toLocaleString()} in ${exp.weak_elapsed_sec.toFixed(2)}s`;
       document.getElementById('exp-weak-speed').textContent = weakSpeed;
-      document.getElementById('exp-weak-seed').textContent = `${exp.weak_recovered_seed} (Original: ${exp.weak_seed})`;
+      document.getElementById('exp-weak-seed').textContent = `Seed #${exp.weak_recovered_seed} (GCM auth tag valid)`;
       document.getElementById('exp-weak-key').textContent = exp.weak_recovered_key_hex;
       document.getElementById('exp-weak-plain').textContent = `"${exp.weak_recovered_plaintext}"`;
 
-      document.getElementById('exp-strong-time').textContent = `${exp.strong_attempts.toLocaleString()} / ${exp.search_space.toLocaleString()} in ${exp.strong_elapsed_sec.toFixed(3)}s`;
-      document.getElementById('exp-strong-key').textContent = exp.strong_key_hex;
+      document.getElementById('exp-strong-time').textContent = `${exp.strong_attempts.toLocaleString()} / ${exp.search_space.toLocaleString()} in ${exp.strong_elapsed_sec.toFixed(2)}s`;
 
       document.getElementById('exploit-results-grid').classList.remove('hidden');
       lucide.createIcons();

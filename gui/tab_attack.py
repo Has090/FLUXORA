@@ -16,7 +16,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from core import attack
+from core.attack_nist import attack
 
 from . import theme
 from .state import AppState
