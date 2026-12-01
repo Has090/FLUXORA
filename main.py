@@ -126,7 +126,9 @@ def launch_web(port: int = 8765, use_browser: bool = False) -> int:
     server_thread = threading.Thread(target=server.run, daemon=True)
     server_thread.start()
 
-    url = f"http://127.0.0.1:{port}"
+    index_path = resource_path(os.path.join("web", "static", "index.html"))
+    cache_bust = int(os.path.getmtime(index_path)) if os.path.exists(index_path) else int(time.time())
+    url = f"http://127.0.0.1:{port}/?v={cache_bust}"
     print(f"FLUXORA Engine active at: {url}")
 
     if use_browser:

@@ -118,6 +118,50 @@ def list_input_devices() -> List[Tuple[int, str]]:
     return devices
 
 
+def wdmks_candidates(device: Optional[int] = None) -> List[Tuple[int, int]]:
+    """
+    Finds matching Windows WDM-KS raw kernel-streaming input devices (and their
+    default sample rates) for a selected friendly DirectSound/WASAPI device.
+    WDM-KS bypasses Windows Audio Engine enhancements, noise gates, and canned
+    startup dither patterns. Returns [] on non-Windows or mocked audio drivers.
+    """
+    if sd is None or not hasattr(sd, "query_hostapis"):
+        return []
+    try:
+        all_devs = list(sd.query_devices())
+        apis = list(sd.query_hostapis())
+    except Exception:
+        return []
+
+    wdm_api = next((a for a in apis if "wdm-ks" in str(a.get("name", "")).lower()), None)
+    if not wdm_api:
+        return []
+
+    target_base = ""
+    if device is not None and 0 <= device < len(all_devs):
+        raw_name = str(all_devs[device].get("name", "")).strip().lower()
+        target_base = raw_name.split("(", 1)[0].strip()
+
+    candidates: List[Tuple[int, int]] = []
+    for idx in wdm_api.get("devices", []):
+        if not (0 <= idx < len(all_devs)):
+            continue
+        info = all_devs[idx]
+        if info.get("max_input_channels", 0) <= 0:
+            continue
+        name = str(info.get("name", "")).strip().lower()
+        if any(ex in name for ex in EXCLUDED_MIC_SUBSTRINGS):
+            continue
+        if target_base and not (target_base in name or name.split("(", 1)[0].strip().startswith(target_base)):
+            continue
+        sr = int(info.get("default_samplerate", 48000) or 48000)
+        candidates.append((idx, sr))
+
+    # Prefer full-band rates (44.1k/48k+) before narrowband 16kHz voice endpoints
+    candidates.sort(key=lambda item: (0 if item[1] >= 44100 else 1, item[0]))
+    return candidates
+
+
 def probe_camera(device_index: int = 0) -> Tuple[np.ndarray, Tuple[int, int]]:
     """
     Opens the webcam, reads one frame and returns (frame, (width, height)).

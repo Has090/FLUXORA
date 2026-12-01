@@ -914,5 +914,11 @@ if os.path.isdir(STATIC_DIR):
 def get_root():
     index_file = os.path.join(STATIC_DIR, "index.html")
     if os.path.exists(index_file):
-        return FileResponse(index_file)
+        return FileResponse(
+            index_file,
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+            },
+        )
     return HTMLResponse("<h2>FLUXORA Web Server Running</h2><p>Static index.html not found.</p>")

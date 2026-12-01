@@ -252,6 +252,8 @@ class LiveEntropyHarvester:
         if sd_mod is None or not hasattr(sd_mod, "InputStream"):
             return None
 
+        warmup_remaining = [0]
+
         def _audio_cb(indata, _frames, _time_info, _status) -> None:
             with self._lock:
                 if not self.is_running:
@@ -259,6 +261,12 @@ class LiveEntropyHarvester:
             arr = indata.flatten()
             if arr.size == 0:
                 return
+            if warmup_remaining[0] > 0:
+                if arr.size <= warmup_remaining[0]:
+                    warmup_remaining[0] -= arr.size
+                    return
+                arr = arr[warmup_remaining[0]:]
+                warmup_remaining[0] = 0
             rms = float(np.sqrt(np.mean(arr.astype(np.float64) ** 2)))
             if rms < 0.8:
                 vu = 0.0
@@ -271,14 +279,24 @@ class LiveEntropyHarvester:
                 self.audio_level = vu
             self._feed_chunk("Microphone Audio", chunk)
 
+        # Prefer raw Windows WDM-KS kernel streaming (bypasses Windows Audio Engine
+        # noise gates and repeated startup dither), then fall back to selected device.
+        attempts: List[tuple[Optional[int], int]] = []
+        if hasattr(ingestion, "wdmks_candidates"):
+            for wdm_idx, wdm_rate in ingestion.wdmks_candidates(self.mic_device):
+                attempts.append((wdm_idx, wdm_rate))
         for rate in self._candidate_samplerates(sd_mod):
+            attempts.append((self.mic_device, rate))
+
+        for dev_idx, rate in attempts:
             try:
+                warmup_remaining[0] = int(rate * 0.25)
                 stream = sd_mod.InputStream(
                     samplerate=rate,
                     channels=1,
                     dtype="int16",
-                    blocksize=2048,
-                    device=self.mic_device,
+                    blocksize=0,
+                    device=dev_idx,
                     callback=_audio_cb,
                 )
                 stream.start()

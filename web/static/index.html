@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -48,78 +49,296 @@
     body {
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
+
     .mono {
       font-family: 'Consolas', 'JetBrains Mono', monospace;
     }
+
     /* Custom scrollbars */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
+
     ::-webkit-scrollbar-track {
       background: transparent;
     }
+
     ::-webkit-scrollbar-thumb {
       background: #CBD5E1;
       border-radius: 9999px;
     }
+
     ::-webkit-scrollbar-thumb:hover {
       background: #94A3B8;
     }
+
     @keyframes slideInRight {
-      from { opacity: 0; transform: translateX(16px); }
-      to { opacity: 1; transform: translateX(0); }
+      from {
+        opacity: 0;
+        transform: translateX(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
     }
+
     .toast-enter {
       animation: slideInRight 0.2s ease-out forwards;
     }
+
     /* AES-256-GCM live visualiser */
-    .gcm-num { width: 26px; height: 26px; border-radius: 9999px; background: #E2E8F0; color: #334155; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .3s, color .3s; }
-    .gcm-step { opacity: .45; transition: opacity .3s, border-color .3s, box-shadow .3s; }
-    .gcm-step.active { opacity: 1; border-color: #3B82F6; box-shadow: 0 0 0 4px rgba(59,130,246,.12); }
-    .gcm-step.active .gcm-num { background: #2563EB; color: #fff; }
-    .gcm-step.done { opacity: 1; border-color: #A7F3D0; }
-    .gcm-step.done .gcm-num { background: #10B981; color: #fff; }
-    .gcm-step.fail { opacity: 1; border-color: #FCA5A5; }
-    .gcm-step.fail .gcm-num { background: #EF4444; color: #fff; }
-    .gcm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .gcm-rowlabel { width: 104px; font-size: 10px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .03em; flex-shrink: 0; }
-    .gcm-cells { display: flex; flex-wrap: wrap; gap: 3px; }
-    .gcm-cell { width: 34px; height: 40px; border-radius: 7px; border: 1.5px solid #CBD5E1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Consolas', 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: #0F172A; line-height: 1.15; opacity: 0; transform: scale(.6); transition: opacity .25s ease, transform .25s ease, box-shadow .25s ease; }
-    .gcm-cell.no-char { height: 30px; }
-    .gcm-cell .ch { font-size: 11px; opacity: .7; }
-    .gcm-cell.show { opacity: 1; transform: scale(1); }
-    .gcm-cell.flash { box-shadow: 0 0 0 3px rgba(245,158,11,.6); transform: scale(1.12); }
-    .gcm-cell.ok { box-shadow: 0 0 0 2px #10B981; }
-    .gcm-cell.bad { box-shadow: 0 0 0 2px #EF4444; animation: gcmShake .35s; }
-    .gcm-cell.nonce { background: #DBEAFE; border-color: #93C5FD; }
-    .gcm-cell.ctr { background: #FEF3C7; border-color: #FCD34D; }
-    .gcm-bit { width: 24px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-family: 'Consolas', monospace; font-weight: 800; font-size: 12px; border: 1.5px solid #CBD5E1; background: #F8FAFC; opacity: 0; transform: scale(.6); transition: all .25s; }
-    .gcm-bit.show { opacity: 1; transform: scale(1); }
-    .gcm-bit.one { background: #DBEAFE; border-color: #60A5FA; color: #1D4ED8; }
-    .gcm-bit.res { box-shadow: 0 0 0 2px #F59E0B; }
-    .gcm-bit.flash-bit { box-shadow: 0 0 0 3px rgba(245,158,11,.6); transform: scale(1.15); }
-    .gcm-aes { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 9999px; background: #0F172A; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
-    .gcm-aes.busy { animation: gcmPulse .6s ease-in-out infinite; }
-    .gcm-line { font-family: 'Consolas', 'JetBrains Mono', monospace; font-size: 11px; word-break: break-all; padding: 6px 8px; border-radius: 8px; background: #F1F5F9; opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s; }
-    .gcm-line.show { opacity: 1; transform: none; }
-    @keyframes gcmPulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37,99,235,.5); } 50% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(37,99,235,0); } }
-    @keyframes gcmShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+    .gcm-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background: #E2E8F0;
+      color: #334155;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background .3s, color .3s;
+    }
+
+    .gcm-step {
+      opacity: .45;
+      transition: opacity .3s, border-color .3s, box-shadow .3s;
+    }
+
+    .gcm-step.active {
+      opacity: 1;
+      border-color: #3B82F6;
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, .12);
+    }
+
+    .gcm-step.active .gcm-num {
+      background: #2563EB;
+      color: #fff;
+    }
+
+    .gcm-step.done {
+      opacity: 1;
+      border-color: #A7F3D0;
+    }
+
+    .gcm-step.done .gcm-num {
+      background: #10B981;
+      color: #fff;
+    }
+
+    .gcm-step.fail {
+      opacity: 1;
+      border-color: #FCA5A5;
+    }
+
+    .gcm-step.fail .gcm-num {
+      background: #EF4444;
+      color: #fff;
+    }
+
+    .gcm-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gcm-rowlabel {
+      width: 104px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748B;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+      flex-shrink: 0;
+    }
+
+    .gcm-cells {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+
+    .gcm-cell {
+      width: 34px;
+      height: 40px;
+      border-radius: 7px;
+      border: 1.5px solid #CBD5E1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Consolas', 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0F172A;
+      line-height: 1.15;
+      opacity: 0;
+      transform: scale(.6);
+      transition: opacity .25s ease, transform .25s ease, box-shadow .25s ease;
+    }
+
+    .gcm-cell.no-char {
+      height: 30px;
+    }
+
+    .gcm-cell .ch {
+      font-size: 11px;
+      opacity: .7;
+    }
+
+    .gcm-cell.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .gcm-cell.flash {
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, .6);
+      transform: scale(1.12);
+    }
+
+    .gcm-cell.ok {
+      box-shadow: 0 0 0 2px #10B981;
+    }
+
+    .gcm-cell.bad {
+      box-shadow: 0 0 0 2px #EF4444;
+      animation: gcmShake .35s;
+    }
+
+    .gcm-cell.nonce {
+      background: #DBEAFE;
+      border-color: #93C5FD;
+    }
+
+    .gcm-cell.ctr {
+      background: #FEF3C7;
+      border-color: #FCD34D;
+    }
+
+    .gcm-bit {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Consolas', monospace;
+      font-weight: 800;
+      font-size: 12px;
+      border: 1.5px solid #CBD5E1;
+      background: #F8FAFC;
+      opacity: 0;
+      transform: scale(.6);
+      transition: all .25s;
+    }
+
+    .gcm-bit.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .gcm-bit.one {
+      background: #DBEAFE;
+      border-color: #60A5FA;
+      color: #1D4ED8;
+    }
+
+    .gcm-bit.res {
+      box-shadow: 0 0 0 2px #F59E0B;
+    }
+
+    .gcm-bit.flash-bit {
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, .6);
+      transform: scale(1.15);
+    }
+
+    .gcm-aes {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: #0F172A;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
+    .gcm-aes.busy {
+      animation: gcmPulse .6s ease-in-out infinite;
+    }
+
+    .gcm-line {
+      font-family: 'Consolas', 'JetBrains Mono', monospace;
+      font-size: 11px;
+      word-break: break-all;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: #F1F5F9;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity .3s, transform .3s;
+    }
+
+    .gcm-line.show {
+      opacity: 1;
+      transform: none;
+    }
+
+    @keyframes gcmPulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, .5);
+      }
+
+      50% {
+        transform: scale(1.08);
+        box-shadow: 0 0 0 6px rgba(37, 99, 235, 0);
+      }
+    }
+
+    @keyframes gcmShake {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      25% {
+        transform: translateX(-3px);
+      }
+
+      75% {
+        transform: translateX(3px);
+      }
+    }
   </style>
 </head>
+
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased select-none">
 
   <!-- Non-blocking Toast Container -->
-  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col space-y-2 max-w-sm pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col space-y-2 max-w-sm pointer-events-none">
+  </div>
 
   <!-- Top App Navigation Bar -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16">
-        
+
         <!-- Brand & Title -->
         <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+          <div
+            class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
             <i data-lucide="shield-check" class="w-6 h-6"></i>
           </div>
           <div>
@@ -134,11 +353,13 @@
 
         <!-- Header Action Buttons -->
         <div class="flex items-center space-x-2">
-          <button onclick="downloadReport()" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition shadow-xs">
+          <button onclick="downloadReport()"
+            class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition shadow-xs">
             <i data-lucide="file-text" class="w-3.5 h-3.5 text-brand-600"></i>
             <span class="hidden sm:inline">Export Report</span>
           </button>
-          <button onclick="showOpenVaultModal()" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition shadow-xs">
+          <button onclick="showOpenVaultModal()"
+            class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition shadow-xs">
             <i data-lucide="folder-open" class="w-3.5 h-3.5 text-slate-600"></i>
             <span class="hidden sm:inline">Open Vault</span>
           </button>
@@ -152,8 +373,10 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- 5-Stage Pipeline Stepper Navigation -->
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 bg-slate-200/70 p-1.5 rounded-2xl border border-slate-300/60 shadow-xs">
-      <button onclick="switchTab('harvest')" id="tab-btn-harvest" class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between bg-brand-600 text-white shadow-xs">
+    <div
+      class="grid grid-cols-2 lg:grid-cols-5 gap-2 bg-slate-200/70 p-1.5 rounded-2xl border border-slate-300/60 shadow-xs">
+      <button onclick="switchTab('harvest')" id="tab-btn-harvest"
+        class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between bg-brand-600 text-white shadow-xs">
         <div class="flex items-center space-x-2.5 text-left">
           <div class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center shrink-0 tab-icon-box">
             <i data-lucide="radio" class="w-4 h-4"></i>
@@ -163,10 +386,12 @@
             <div class="text-[10px] opacity-80 leading-tight tab-sub">Physical Sensors</div>
           </div>
         </div>
-        <span id="badge-harvest" class="hidden px-2 py-0.5 rounded-full text-[10px] bg-white text-brand-700 font-extrabold">0</span>
+        <span id="badge-harvest"
+          class="hidden px-2 py-0.5 rounded-full text-[10px] bg-white text-brand-700 font-extrabold">0</span>
       </button>
 
-      <button onclick="switchTab('analyze')" id="tab-btn-analyze" class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between text-slate-600 hover:text-slate-900 hover:bg-white/60">
+      <button onclick="switchTab('analyze')" id="tab-btn-analyze"
+        class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between text-slate-600 hover:text-slate-900 hover:bg-white/60">
         <div class="flex items-center space-x-2.5 text-left">
           <div class="w-7 h-7 rounded-lg bg-slate-300/50 flex items-center justify-center shrink-0 tab-icon-box">
             <i data-lucide="cpu" class="w-4 h-4"></i>
@@ -176,10 +401,12 @@
             <div class="text-[10px] opacity-80 leading-tight tab-sub">Security Gate</div>
           </div>
         </div>
-        <span id="badge-analyze" class="hidden px-2 py-0.5 rounded-full text-[10px] bg-slate-300 text-slate-800 font-extrabold">0/0</span>
+        <span id="badge-analyze"
+          class="hidden px-2 py-0.5 rounded-full text-[10px] bg-slate-300 text-slate-800 font-extrabold">0/0</span>
       </button>
 
-      <button onclick="switchTab('vault')" id="tab-btn-vault" class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between text-slate-600 hover:text-slate-900 hover:bg-white/60">
+      <button onclick="switchTab('vault')" id="tab-btn-vault"
+        class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between text-slate-600 hover:text-slate-900 hover:bg-white/60">
         <div class="flex items-center space-x-2.5 text-left">
           <div class="w-7 h-7 rounded-lg bg-slate-300/50 flex items-center justify-center shrink-0 tab-icon-box">
             <i data-lucide="key" class="w-4 h-4"></i>
@@ -189,10 +416,12 @@
             <div class="text-[10px] opacity-80 leading-tight tab-sub">HKDF Conditioning</div>
           </div>
         </div>
-        <span id="badge-vault" class="hidden px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-700 font-extrabold">&check;</span>
+        <span id="badge-vault"
+          class="hidden px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-700 font-extrabold">&check;</span>
       </button>
 
-      <button onclick="switchTab('attack')" id="tab-btn-attack" class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between text-slate-600 hover:text-slate-900 hover:bg-white/60">
+      <button onclick="switchTab('attack')" id="tab-btn-attack"
+        class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between text-slate-600 hover:text-slate-900 hover:bg-white/60">
         <div class="flex items-center space-x-2.5 text-left">
           <div class="w-7 h-7 rounded-lg bg-slate-300/50 flex items-center justify-center shrink-0 tab-icon-box">
             <i data-lucide="crosshair" class="w-4 h-4"></i>
@@ -202,10 +431,12 @@
             <div class="text-[10px] opacity-80 leading-tight tab-sub">Security Proof</div>
           </div>
         </div>
-        <span id="badge-attack" class="hidden px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-700 font-extrabold">&check;</span>
+        <span id="badge-attack"
+          class="hidden px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-700 font-extrabold">&check;</span>
       </button>
 
-      <button onclick="switchTab('custody')" id="tab-btn-custody" class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between text-slate-600 hover:text-slate-900 hover:bg-white/60">
+      <button onclick="switchTab('custody')" id="tab-btn-custody"
+        class="tab-btn py-2.5 px-3 rounded-xl transition flex items-center justify-between text-slate-600 hover:text-slate-900 hover:bg-white/60">
         <div class="flex items-center space-x-2.5 text-left">
           <div class="w-7 h-7 rounded-lg bg-slate-300/50 flex items-center justify-center shrink-0 tab-icon-box">
             <i data-lucide="shield-alert" class="w-4 h-4"></i>
@@ -215,7 +446,8 @@
             <div class="text-[10px] opacity-80 leading-tight tab-sub">Shamir &amp; Lifecycle</div>
           </div>
         </div>
-        <span id="badge-custody" class="hidden px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-700 font-extrabold">0</span>
+        <span id="badge-custody"
+          class="hidden px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-700 font-extrabold">0</span>
       </button>
     </div>
 
@@ -223,61 +455,74 @@
     <!-- TAB 1: HARVEST & SENSOR INGESTION                              -->
     <!-- ============================================================== -->
     <div id="tab-harvest" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-6">
-      
+
       <!-- Left Column: Physical Sensor Controls (5 cols) -->
       <div class="lg:col-span-5 space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
           <div>
             <h2 class="text-base font-bold text-slate-900">Physical Entropy Sources</h2>
-            <p class="text-xs text-slate-500 mt-1">Harvest real randomness from optical camera sensor noise and acoustic microphone room noise. Extracted LSB bits are packed into byte blocks.</p>
+            <p class="text-xs text-slate-500 mt-1">Harvest real randomness from optical camera sensor noise and acoustic
+              microphone room noise. Extracted LSB bits are packed into byte blocks.</p>
           </div>
 
           <!-- Source 1: Webcam -->
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition space-y-2.5">
+          <div
+            class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition space-y-2.5">
             <div class="flex items-center justify-between">
               <label class="flex items-center space-x-3 cursor-pointer">
-                <input type="checkbox" id="src-camera" checked class="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
+                <input type="checkbox" id="src-camera" checked
+                  class="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
                 <span class="text-sm font-semibold text-slate-800 flex items-center space-x-1.5">
                   <i data-lucide="camera" class="w-4 h-4 text-brand-600"></i>
                   <span>Webcam Video</span>
                 </span>
               </label>
-              <button onclick="testCamera()" id="btn-test-camera" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg shadow-xs transition">
+              <button onclick="testCamera()" id="btn-test-camera"
+                class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg shadow-xs transition">
                 Test Camera
               </button>
             </div>
-            <p class="text-[11px] text-slate-500 pl-7">Extracts least-significant bits from pixel changes between consecutive video frames.</p>
+            <p class="text-[11px] text-slate-500 pl-7">Extracts least-significant bits from pixel changes between
+              consecutive video frames.</p>
             <div class="flex items-center space-x-3 text-xs pl-7 pt-0.5">
               <span class="text-slate-500 font-medium">Camera Index:</span>
-              <input type="number" id="camera-index" min="0" max="9" value="0" class="w-14 px-2 py-0.5 border border-slate-300 rounded bg-white text-center font-semibold">
+              <input type="number" id="camera-index" min="0" max="9" value="0"
+                class="w-14 px-2 py-0.5 border border-slate-300 rounded bg-white text-center font-semibold">
               <span id="camera-status-text" class="text-slate-500 text-[11px] truncate"></span>
             </div>
             <!-- Snapshot Preview Box (hidden until tested) -->
             <div id="camera-preview-container" class="hidden pl-7 pt-1">
-              <img id="camera-preview-img" src="" class="w-48 rounded-lg border border-slate-200 shadow-xs" alt="Camera preview">
+              <img id="camera-preview-img" src="" class="w-48 rounded-lg border border-slate-200 shadow-xs"
+                alt="Camera preview">
             </div>
           </div>
 
           <!-- Source 2: Enabled Microphone -->
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition space-y-2.5">
+          <div
+            class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition space-y-2.5">
             <div class="flex items-center justify-between">
               <label class="flex items-center space-x-3 cursor-pointer">
-                <input type="checkbox" id="src-mic" checked class="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
+                <input type="checkbox" id="src-mic" checked
+                  class="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
                 <span class="text-sm font-semibold text-slate-800 flex items-center space-x-1.5">
                   <i data-lucide="mic" class="w-4 h-4 text-brand-600"></i>
                   <span>Microphone Audio</span>
                 </span>
               </label>
-              <button onclick="refreshDevices()" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg shadow-xs transition">
+              <button onclick="refreshDevices()"
+                class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg shadow-xs transition">
                 Refresh
               </button>
             </div>
-            <p class="text-[11px] text-slate-500 pl-7">Records room audio and extracts the least-significant bit from each sample.</p>
+            <p class="text-[11px] text-slate-500 pl-7">Records room audio and extracts the least-significant bit from
+              each sample.</p>
             <div class="pl-7 space-y-1">
-              <select id="mic-device-select" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-medium text-slate-700 focus:ring-brand-500">
+              <select id="mic-device-select"
+                class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-medium text-slate-700 focus:ring-brand-500">
                 <option value="">Detecting enabled microphones...</option>
               </select>
-              <p id="mic-device-helper" class="text-[11px] text-slate-400">Showing active, enabled input microphones only.</p>
+              <p id="mic-device-helper" class="text-[11px] text-slate-400">Showing active, enabled input microphones
+                only.</p>
             </div>
           </div>
 
@@ -288,9 +533,11 @@
                 <i data-lucide="beaker" class="w-3.5 h-3.5 text-amber-600"></i>
                 <span>Security Gate Demo Mode</span>
               </span>
-              <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-200 text-amber-800 rounded-full">SIMULATED ZEROES</span>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-200 text-amber-800 rounded-full">SIMULATED
+                ZEROES</span>
             </div>
-            <p class="text-[11px] text-amber-900/80">Tick below (or cover your webcam / mute your mic) to verify the Security Gate blocks weak constant data in Step 2.</p>
+            <p class="text-[11px] text-amber-900/80">Tick below (or cover your webcam / mute your mic) to verify the
+              Security Gate blocks weak constant data in Step 2.</p>
             <label class="flex items-center space-x-2 text-xs text-slate-700 cursor-pointer pt-0.5">
               <input type="checkbox" id="sim-camera" class="w-3.5 h-3.5 text-amber-600 rounded border-amber-300">
               <span>Simulate covered camera (all-zero stream)</span>
@@ -307,1075 +554,1273 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
           <div class="space-y-2">
             <div class="flex items-center space-x-2">
-              <button onclick="startLiveHarvest()" id="btn-start-harvest" class="flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/20 transition flex items-center justify-center space-x-2">
+              <button onclick="startLiveHarvest()" id="btn-start-harvest"
+                class="flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/20 transition flex items-center justify-center space-x-2">
                 <i data-lucide="play-circle" class="w-4 h-4"></i>
                 <span>Start Live Harvest</span>
               </button>
-              
-              <button onclick="stopLiveHarvest()" id="btn-stop-harvest" class="hidden flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-500/20 transition flex items-center justify-center space-x-2 animate-pulse">
+
+              <button onclick="stopLiveHarvest()" id="btn-stop-harvest"
+                class="hidden flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-500/20 transition flex items-center justify-center space-x-2 animate-pulse">
                 <i data-lucide="stop-circle" class="w-4 h-4"></i>
                 <span>Stop &amp; Finalize (<span id="btn-timer-text">00:00</span>)</span>
               </button>
 
-              <button onclick="switchTab('analyze')" id="btn-proceed-analyze" disabled class="py-3 px-4 rounded-xl font-bold text-sm bg-slate-100 text-slate-400 border border-slate-200 transition cursor-not-allowed flex items-center space-x-1.5 shrink-0">
+              <button onclick="switchTab('analyze')" id="btn-proceed-analyze" disabled
+                class="py-3 px-4 rounded-xl font-bold text-sm bg-slate-100 text-slate-400 border border-slate-200 transition cursor-not-allowed flex items-center space-x-1.5 shrink-0">
                 <span>Analyze Session</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </button>
             </div>
 
-            <div class="flex items-center justify-between pt-1">
-              <button onclick="captureEntropyQuick()" id="btn-quick-capture" class="text-xs text-slate-500 hover:text-slate-800 font-semibold inline-flex items-center space-x-1 py-1 px-2 rounded-lg hover:bg-slate-100 transition">
-                <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i>
-                <span>Or run single quick 4KB capture</span>
-              </button>
-              <button onclick="resetHarvestSession()" id="btn-reset-session" class="hidden text-xs text-rose-600 hover:text-rose-700 font-semibold inline-flex items-center space-x-1 py-1 px-2 rounded-lg hover:bg-rose-50 transition">
+            <div class="flex items-center justify-end pt-1">
+              <button onclick="resetHarvestSession()" id="btn-reset-session"
+                class="hidden text-xs text-rose-600 hover:text-rose-700 font-semibold inline-flex items-center space-x-1 py-1 px-2 rounded-lg hover:bg-rose-50 transition">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                 <span>Clear Session</span>
               </button>
             </div>
-          </div>
 
-          <div id="harvest-progress-bar" class="hidden w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-            <div class="bg-emerald-600 h-2 rounded-full animate-pulse w-full"></div>
-          </div>
-
-          <div id="harvest-status-banner" class="flex items-center space-x-2 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs">
-            <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i>
-            <span id="harvest-status-text">Select sources and click <b>Start Live Harvest</b> to stream physical randomness for as long as you want.</span>
+            <div id="harvest-progress-bar" class="hidden w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+              <div class="bg-emerald-600 h-2 rounded-full animate-pulse w-full"></div>
+            </div>
           </div>
         </div>
-
       </div>
 
-      <!-- Right Column: Live Telemetry & Captured Streams (7 cols) -->
-      <div class="lg:col-span-7 space-y-4">
-        
-        <!-- Live Ingestion Dashboard -->
-        <div id="harvest-live-dashboard" class="hidden space-y-4">
-          
-          <!-- Master Entropy Pool Card -->
-          <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-lg border border-slate-800 space-y-4">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center space-x-2.5">
-                <span class="relative flex h-3 w-3">
-                  <span id="live-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span id="live-indicator-dot" class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-                </span>
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400" id="live-status-label">Live Ingestion Active</span>
-              </div>
-              <div class="flex items-center space-x-2">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700" id="live-timer">00:00</span>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-800" id="live-rate">0.0 KB/s</span>
-              </div>
-            </div>
+        <!-- Right Column: Live Telemetry & Captured Streams (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
 
-            <!-- Master Rolling Hash Display -->
-            <div class="p-3.5 rounded-xl bg-black/60 border border-slate-800 space-y-1">
-              <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                <span class="flex items-center space-x-1.5">
-                  <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i>
-                  <span>Master Rolling Pool Digest (SHA-256)</span>
-                </span>
-                <span class="text-emerald-400 text-[10px] lowercase">live hash</span>
-              </div>
-              <div class="mono text-xs sm:text-sm text-emerald-400 font-bold break-all select-all tracking-wider py-0.5" id="live-pool-hash">
-                e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-              </div>
-            </div>
+          <!-- Live Ingestion Dashboard -->
+          <div id="harvest-live-dashboard" class="hidden space-y-4">
 
-            <!-- Live Cumulative Counter Bar -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-              <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
-                <span class="block text-[10px] uppercase font-bold text-slate-400">Total Bytes</span>
-                <span class="text-base font-extrabold text-white font-mono" id="live-total-bytes">0</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
-                <span class="block text-[10px] uppercase font-bold text-slate-400">Total Bits</span>
-                <span class="text-base font-extrabold text-white font-mono" id="live-total-bits">0</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
-                <span class="block text-[10px] uppercase font-bold text-slate-400">Active Sensors</span>
-                <span class="text-base font-extrabold text-white font-mono" id="live-active-sources">0</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
-                <span class="block text-[10px] uppercase font-bold text-slate-400">64B Windows</span>
-                <span class="text-base font-extrabold text-emerald-400 font-mono" id="live-window-count">0</span>
-              </div>
-            </div>
-
-            <!-- Sliding Hex Stream Terminal -->
-            <div class="p-2.5 rounded-xl bg-black/80 border border-slate-800">
-              <div class="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                <span class="flex items-center space-x-1">
-                  <i data-lucide="terminal" class="w-3 h-3 text-emerald-400"></i>
-                  <span>Live Incoming Hex Bitstream</span>
-                </span>
-                <span class="text-slate-500 font-mono text-[9px]">sliding window</span>
-              </div>
-              <div class="mono text-[11px] text-emerald-300/90 break-all select-none overflow-hidden h-7 flex items-center" id="live-hex-stream">
-                Waiting for sensor stream...
-              </div>
-            </div>
-          </div>
-
-          <!-- Per-Source Live Feeds (2 Balanced Columns) -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="live-sources-grid">
-            
-            <!-- Webcam Live Card with Side-by-Side Raw Video & LSB Noise Map -->
-            <div id="live-card-cam" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+            <!-- Master Entropy Pool Card -->
+            <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-lg border border-slate-800 space-y-4">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-                  <i data-lucide="camera" class="w-4 h-4 text-brand-600"></i>
-                  <span>Webcam Video Feed</span>
-                </span>
-                <span class="text-xs font-mono font-bold text-slate-700" id="live-cam-bytes">0 B</span>
-              </div>
-
-              <!-- Live Camera Frame -->
-              <div class="space-y-1">
-                <span class="block text-[10px] font-semibold text-slate-500">Camera Frame</span>
-                <div class="w-full min-h-36 bg-slate-100 rounded-lg overflow-hidden border border-slate-200 flex items-center justify-center">
-                  <img id="live-cam-preview-img" src="" class="w-full h-auto block hidden" alt="Live camera">
-                  <div id="live-cam-placeholder" class="py-10 text-[10px] text-slate-400 flex flex-col items-center space-y-1">
-                    <i data-lucide="video-off" class="w-4 h-4"></i>
-                    <span>Standby</span>
-                  </div>
+                <div class="flex items-center space-x-2.5">
+                  <span class="relative flex h-3 w-3">
+                    <span id="live-indicator-ping"
+                      class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span id="live-indicator-dot"
+                      class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                  </span>
+                  <span class="text-xs font-bold uppercase tracking-wider text-emerald-400" id="live-status-label">Live
+                    Ingestion Active</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <span
+                    class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700"
+                    id="live-timer">00:00</span>
+                  <span
+                    class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-800"
+                    id="live-rate">0.0 KB/s</span>
                 </div>
               </div>
 
-              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                <div class="text-[9px] font-bold uppercase text-slate-400">Rolling SHA-256</div>
-                <div class="mono text-[10px] text-slate-700 truncate font-semibold" id="live-cam-hash">---------</div>
+              <!-- Master Rolling Hash Display -->
+              <div class="p-3.5 rounded-xl bg-black/60 border border-slate-800 space-y-1">
+                <div
+                  class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <span class="flex items-center space-x-1.5">
+                    <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Master Rolling Pool Digest (SHA-256)</span>
+                  </span>
+                  <span class="text-emerald-400 text-[10px] lowercase">live hash</span>
+                </div>
+                <div
+                  class="mono text-xs sm:text-sm text-emerald-400 font-bold break-all select-all tracking-wider py-0.5"
+                  id="live-pool-hash">
+                  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+                </div>
+              </div>
+
+              <!-- Live Cumulative Counter Bar -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
+                  <span class="block text-[10px] uppercase font-bold text-slate-400">Total Bytes</span>
+                  <span class="text-base font-extrabold text-white font-mono" id="live-total-bytes">0</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
+                  <span class="block text-[10px] uppercase font-bold text-slate-400">Total Bits</span>
+                  <span class="text-base font-extrabold text-white font-mono" id="live-total-bits">0</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
+                  <span class="block text-[10px] uppercase font-bold text-slate-400">Active Sensors</span>
+                  <span class="text-base font-extrabold text-white font-mono" id="live-active-sources">0</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60">
+                  <span class="block text-[10px] uppercase font-bold text-slate-400">64B Windows</span>
+                  <span class="text-base font-extrabold text-emerald-400 font-mono" id="live-window-count">0</span>
+                </div>
+              </div>
+
+              <!-- Sliding Hex Stream Terminal -->
+              <div class="p-2.5 rounded-xl bg-black/80 border border-slate-800">
+                <div
+                  class="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <span class="flex items-center space-x-1">
+                    <i data-lucide="terminal" class="w-3 h-3 text-emerald-400"></i>
+                    <span>Live Incoming Hex Bitstream</span>
+                  </span>
+                  <span class="text-slate-500 font-mono text-[9px]">sliding window</span>
+                </div>
+                <div
+                  class="mono text-[11px] text-emerald-300/90 break-all select-none overflow-hidden h-7 flex items-center"
+                  id="live-hex-stream">
+                  Waiting for sensor stream...
+                </div>
               </div>
             </div>
 
-            <!-- Microphone Live Card with Multi-Zone dBFS VU Meter -->
-            <div id="live-card-mic" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-                  <i data-lucide="mic" class="w-4 h-4 text-brand-600"></i>
-                  <span>Microphone Audio</span>
-                </span>
-                <span class="text-xs font-mono font-bold text-slate-700" id="live-mic-bytes">0 B</span>
+            <!-- Per-Source Live Feeds (2 Balanced Columns) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="live-sources-grid">
+
+              <!-- Webcam Live Card with Side-by-Side Raw Video & LSB Noise Map -->
+              <div id="live-card-cam" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
+                    <i data-lucide="camera" class="w-4 h-4 text-brand-600"></i>
+                    <span>Webcam Video Feed</span>
+                  </span>
+                  <span class="text-xs font-mono font-bold text-slate-700" id="live-cam-bytes">0 B</span>
+                </div>
+
+                <!-- Live Camera Frame -->
+                <div class="space-y-1">
+                  <span class="block text-[10px] font-semibold text-slate-500">Camera Frame</span>
+                  <div
+                    class="w-full min-h-36 bg-slate-100 rounded-lg overflow-hidden border border-slate-200 flex items-center justify-center">
+                    <img id="live-cam-preview-img" src="" class="w-full h-auto block hidden" alt="Live camera">
+                    <div id="live-cam-placeholder"
+                      class="py-10 text-[10px] text-slate-400 flex flex-col items-center space-y-1">
+                      <i data-lucide="video-off" class="w-4 h-4"></i>
+                      <span>Standby</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                  <div class="text-[9px] font-bold uppercase text-slate-400">Rolling SHA-256</div>
+                  <div class="mono text-[10px] text-slate-700 truncate font-semibold" id="live-cam-hash">---------</div>
+                </div>
               </div>
 
-              <div class="h-28 bg-slate-50 rounded-xl border border-slate-200 p-3.5 flex flex-col justify-between">
-                <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
-                  <span>Microphone Level</span>
-                  <span id="live-mic-level-text" class="font-mono font-bold text-emerald-700">0%</span>
+              <!-- Microphone Live Card with Multi-Zone dBFS VU Meter -->
+              <div id="live-card-mic" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
+                    <i data-lucide="mic" class="w-4 h-4 text-brand-600"></i>
+                    <span>Microphone Audio</span>
+                  </span>
+                  <span class="text-xs font-mono font-bold text-slate-700" id="live-mic-bytes">0 B</span>
                 </div>
-                <div class="space-y-1.5">
-                  <div class="w-full bg-slate-200 rounded-full h-4 overflow-hidden p-0.5 shadow-inner">
-                    <div id="live-mic-meter-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-75 w-0"></div>
+
+                <div class="h-28 bg-slate-50 rounded-xl border border-slate-200 p-3.5 flex flex-col justify-between">
+                  <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
+                    <span>Microphone Level</span>
+                    <span id="live-mic-level-text" class="font-mono font-bold text-emerald-700">0%</span>
                   </div>
-                  <div class="flex justify-between text-[10px] text-slate-400">
-                    <span>Quiet</span>
-                    <span>Normal</span>
-                    <span>Loud</span>
+                  <div class="space-y-1.5">
+                    <div class="w-full bg-slate-200 rounded-full h-4 overflow-hidden p-0.5 shadow-inner">
+                      <div id="live-mic-meter-bar"
+                        class="bg-emerald-500 h-full rounded-full transition-all duration-75 w-0"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                      <span>Quiet</span>
+                      <span>Normal</span>
+                      <span>Loud</span>
+                    </div>
                   </div>
+                  <p class="text-[10px] text-slate-500">Extracting random bits from room audio.</p>
                 </div>
-                <p class="text-[10px] text-slate-500">Extracting random bits from room audio.</p>
+
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                  <div class="text-[9px] font-bold uppercase text-slate-400">Rolling SHA-256</div>
+                  <div class="mono text-[10px] text-slate-700 truncate font-semibold" id="live-mic-hash">---------</div>
+                </div>
               </div>
 
-              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                <div class="text-[9px] font-bold uppercase text-slate-400">Rolling SHA-256</div>
-                <div class="mono text-[10px] text-slate-700 truncate font-semibold" id="live-mic-hash">---------</div>
-              </div>
             </div>
 
           </div>
 
-        </div>
-
-        <!-- Empty State -->
-        <div id="harvest-empty-state" class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center flex flex-col items-center justify-center">
-          <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
-            <i data-lucide="radio" class="w-8 h-8"></i>
+          <!-- Empty State -->
+          <div id="harvest-empty-state"
+            class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center flex flex-col items-center justify-center">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+              <i data-lucide="radio" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Ready to Harvest Physical Randomness</h3>
+            <p class="text-xs text-slate-500 max-w-md mt-1">Click <b>Start Live Harvest</b> to capture optical webcam
+              noise and acoustic microphone noise for any duration with live rolling hashes, then lock the session for
+              security-gate verification.</p>
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">1. Live Sensor
+                Stream</span>
+              <span>&rarr;</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">2. Security Gate</span>
+              <span>&rarr;</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">3. HKDF Key Vault</span>
+              <span>&rarr;</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">4. Attack &amp; NIST
+                Proof</span>
+            </div>
           </div>
-          <h3 class="text-base font-bold text-slate-800">Ready to Harvest Physical Randomness</h3>
-          <p class="text-xs text-slate-500 max-w-md mt-1">Click <b>Start Live Harvest</b> to capture optical webcam noise and acoustic microphone noise for any duration with live rolling hashes, then lock the session for security-gate verification.</p>
-          <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
-            <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">1. Live Sensor Stream</span>
-            <span>&rarr;</span>
-            <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">2. Security Gate</span>
-            <span>&rarr;</span>
-            <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">3. HKDF Key Vault</span>
-            <span>&rarr;</span>
-            <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-600">4. Attack &amp; NIST Proof</span>
-          </div>
-        </div>
 
-        <!-- Finalized Session Breakdown Cards -->
-        <div id="harvest-streams-list" class="space-y-4"></div>
+          <!-- Finalized Session Breakdown Cards -->
+          <div id="harvest-streams-list" class="space-y-4"></div>
+
+        </div>
 
       </div>
 
-    </div>
+      <!-- ============================================================== -->
+      <!-- TAB 2: STATISTICAL QUALITY GATE                                -->
+      <!-- ============================================================== -->
+      <div id="tab-analyze" class="tab-content hidden space-y-6">
 
-    <!-- ============================================================== -->
-    <!-- TAB 2: STATISTICAL QUALITY GATE                                -->
-    <!-- ============================================================== -->
-    <div id="tab-analyze" class="tab-content hidden space-y-6">
-      
-      <!-- Thresholds Card -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Security Gatekeeper Thresholds</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Every source must clear the quality gate <b>before</b> entering HKDF key derivation. Weak or constant streams are blocked automatically.</p>
-          </div>
-          <div class="flex items-center space-x-2">
-            <button onclick="applyThresholds()" class="px-4 py-2 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-xs transition">
-              Apply Settings
-            </button>
-            <button onclick="resetThresholds()" class="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl transition">
-              Reset Defaults
-            </button>
-          </div>
-        </div>
-
-        <!-- Quality gate: fixed default gatekeeper + one optional second check -->
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/80 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <!-- Thresholds Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Quality Gate</span>
-              <p class="text-[11px] text-slate-500">The default gatekeeper is always on. You can add one optional second check on top of it.</p>
+              <h2 class="text-base font-bold text-slate-900">Security Gatekeeper Thresholds</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Every source must clear the quality gate <b>before</b> entering
+                HKDF key derivation. Weak or constant streams are blocked automatically.</p>
             </div>
-            <span id="badge-active-method" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-blue-100 text-blue-800 border border-blue-200 self-start sm:self-center">
-              Default gate + Isolation Forest active
-            </span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <!-- Default gatekeeper: fixed, not a choice -->
-            <div class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-emerald-200 bg-emerald-50/60">
-              <div class="w-4 h-4 mt-0.5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 text-[10px] font-bold">&check;</div>
-              <div>
-                <div class="text-xs font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
-                  NIST SP 800-90B Health Tests
-                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">DEFAULT &middot; ALWAYS ON</span>
-                </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">Continuous Repetition Count (RCT) &amp; Adaptive Proportion (APT) tests, together with the min-entropy bound below.</p>
-              </div>
-            </div>
-            <!-- Second option -->
-            <button type="button" id="btn-toggle-iso" onclick="toggleSecondOption()" role="switch" aria-checked="true" class="flex items-start gap-3 p-3 rounded-xl border-2 text-left transition bg-white border-brand-500 shadow-xs">
-              <span id="switch-iso" class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-brand-600 transition mt-0.5">
-                <span id="switch-iso-knob" class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform translate-x-4"></span>
-              </span>
-              <div>
-                <div class="text-xs font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
-                  Second option: Isolation Forest
-                  <span id="iso-state-pill" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">ON</span>
-                </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">Adds an unsupervised ML anomaly check on the 64-byte windows. When ON, a source must pass this <b>and</b> the default gate.</p>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-          <!-- Min-Entropy Slider -->
-          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700">Min-Entropy Bound &ge;</span>
-              <span id="label-min-entropy" class="font-bold text-brand-600 font-mono">4.50 bits/B</span>
-            </div>
-            <input type="range" id="slider-min-entropy" min="0" max="8" step="0.1" value="4.5" oninput="updateThresholdLabel('min-entropy')" class="w-full accent-brand-600">
-            <p class="text-[10px] text-slate-400">Worst-case predictability per byte (max ideal = 8.0 bits/B).</p>
-          </div>
-
-          <!-- Window Size Badge -->
-          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between text-xs">
-            <div>
-              <span class="font-semibold text-slate-700 block">Feature Window</span>
-              <span class="text-slate-500 text-[11px]">Mean, variance &amp; lag-1 autocorr. per window (plots &amp; Isolation Forest).</span>
-            </div>
-            <span class="px-2.5 py-1 rounded-lg font-bold bg-brand-50 text-brand-700 border border-brand-200 font-mono shrink-0">64 Bytes</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Visual Per-Source Verdict Cards -->
-      <div id="analyze-diagnostic-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4 hidden"></div>
-
-      <!-- Full Statistical & Gate Verification Table -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Detailed Statistical &amp; Gate Metrics</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Click any row or card to inspect its byte uniformity and window feature plots below.</p>
-          </div>
-          <span id="gate-summary-pill" class="px-3 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-700">Awaiting Analysis</span>
-        </div>
-
-        <div id="analyze-banner" class="flex items-center space-x-2 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium">
-          <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i>
-          <span id="analyze-banner-text">Harvest entropy in Tab 1 to evaluate sensor quality here.</span>
-        </div>
-
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
-              <tr>
-                <th class="py-3 px-4">Entropy Source</th>
-                <th class="py-3 px-3 text-right">Shannon (b/B)</th>
-                <th class="py-3 px-3 text-right">Min-Entropy (b/B)</th>
-                <th class="py-3 px-3 text-right">Bit Balance</th>
-                <th class="py-3 px-3 text-right">Window Mean</th>
-                <th class="py-3 px-3 text-right">Window Var</th>
-                <th class="py-3 px-3 text-right">Lag-1 Autocorr</th>
-                <th id="th-gate-metric" class="py-3 px-3 text-right">NIST Health (RCT/APT)</th>
-                <th class="py-3 px-4 text-center">Gate Verdict</th>
-              </tr>
-            </thead>
-            <tbody id="analyze-table-body" class="divide-y divide-slate-100 font-medium">
-              <tr>
-                <td colspan="9" class="py-8 text-center text-slate-400">No entropy analyzed yet.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Visualizer Charts Card -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Entropy Distribution &amp; Window Feature Space</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Visual check comparing raw byte uniformity (left) and how the 64-byte windows are spread (right).</p>
-          </div>
-          <select id="chart-source-select" onchange="renderChartsForSelected()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg text-slate-700 shadow-xs">
-            <option value="">Select a Source...</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-1">
-          <!-- Histogram Chart -->
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-            <h3 class="text-xs font-bold text-slate-800">Byte Value Distribution (0–255 Uniformity)</h3>
-            <div class="h-64 relative">
-              <canvas id="canvas-histogram"></canvas>
-            </div>
-            <p class="text-[11px] text-slate-500">Healthy randomness stays near the dashed uniform reference line across all bins; dead inputs spike into a single bar.</p>
-          </div>
-
-          <!-- Scatter Chart -->
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-            <h3 class="text-xs font-bold text-slate-800">Window Feature Space (Mean vs. Variance)</h3>
-            <div class="h-64 relative">
-              <canvas id="canvas-scatter"></canvas>
-            </div>
-            <p class="text-[11px] text-slate-500">Each dot is a 64-byte window. Genuine noise forms a cloud around the &times; (the ideal centre of uniform random bytes: mean 127.5, variance &asymp; 5461), while constant data collapses to a point far away from it. With the Isolation Forest option on, flagged windows turn red.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Navigation Footer -->
-      <div class="flex items-center justify-between">
-        <button onclick="switchTab('harvest')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
-          &larr; Back to Harvest
-        </button>
-        <button onclick="switchTab('vault')" id="btn-proceed-vault" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow-md shadow-brand-500/20 transition">
-          Proceed to Key Vault &rarr;
-        </button>
-      </div>
-
-    </div>
-
-    <!-- ============================================================== -->
-    <!-- TAB 3: HKDF CRYPTOGRAPHIC KEY VAULT                            -->
-    <!-- ============================================================== -->
-    <div id="tab-vault" class="tab-content hidden space-y-6">
-      
-      <!-- Visual Conditioning Pipeline & Derive Action Card -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">RFC 5869 HKDF-SHA256 Key Conditioning &amp; Vault</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Only gate-approved physical noise becomes Input Keying Material (IKM), conditioned with a fresh 256-bit salt into isolated cryptographic keys.</p>
-          </div>
-          <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0" id="vault-gate-status-pill">Checking Gate...</span>
-        </div>
-
-        <!-- Dynamic Gate Flow Banner -->
-        <div id="vault-pipeline-flow" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
-          <div class="flex flex-wrap items-center gap-2" id="vault-source-pills">
-            <span class="text-slate-500">Harvest and analyze entropy in Steps 1–2 to inspect approved sources.</span>
-          </div>
-        </div>
-
-        <!-- Lockout Alert (shown when analyses ran and 0 passed) -->
-        <div id="vault-lockout-banner" class="hidden p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-start space-x-3">
-          <i data-lucide="shield-alert" class="w-5 h-5 text-red-600 shrink-0 mt-0.5"></i>
-          <div>
-            <div class="font-bold text-sm text-red-950">Key Derivation Locked by Security Gate</div>
-            <p class="mt-0.5 text-red-800">Zero captured sources cleared the Security Gate (min-entropy bound and NIST SP 800-90B health tests). FLUXORA blocks key generation so predictable sensor noise can never become weak cryptographic keys.</p>
-          </div>
-        </div>
-
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <button onclick="deriveKeys()" id="btn-derive" class="py-2.5 px-5 rounded-xl font-bold text-xs bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/20 transition flex items-center justify-center space-x-2 disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed">
-            <i data-lucide="lock" class="w-4 h-4"></i>
-            <span>Derive Cryptographic Keys (HKDF-SHA256)</span>
-          </button>
-          <div id="vault-derivation-meta" class="text-xs text-slate-600 font-medium">
-            Awaiting approved entropy sources...
-          </div>
-        </div>
-      </div>
-
-      <!-- Derived Keys Display Card -->
-      <div id="vault-keys-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 hidden">
-        <div class="flex items-center justify-between">
-          <h2 class="text-base font-bold text-slate-900">Derived Domain-Separated Keys</h2>
-          <span class="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200">HKDF-Extract &amp; Expand Verified</span>
-        </div>
-
-        <div class="space-y-3" id="keyfields-container">
-          <!-- Salt -->
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <div class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-              <span>HKDF Extraction Salt (256-bit / 32 bytes &bull; CSPRNG)</span>
-              <button onclick="copyField('field-salt')" class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
-            </div>
-            <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-salt"></div>
-          </div>
-
-          <!-- AES Key -->
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <div class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-              <span>AES-256 Symmetric Key (<code class="lowercase">info="aes-256-key"</code>)</span>
-              <div class="space-x-2">
-                <button onclick="toggleMask('field-aes', this)" id="toggle-field-aes" class="text-slate-600 hover:text-slate-800 font-semibold lowercase">reveal</button>
-                <button onclick="copyField('field-aes')" class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
-              </div>
-            </div>
-            <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-aes" data-secret="true"></div>
-          </div>
-
-          <!-- ECDSA Private Key -->
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <div class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-              <span>ECDSA P-256 Private Signing Key (<code class="lowercase">secp256r1</code>)</span>
-              <div class="space-x-2">
-                <button onclick="toggleMask('field-priv', this)" id="toggle-field-priv" class="text-slate-600 hover:text-slate-800 font-semibold lowercase">reveal</button>
-                <button onclick="copyField('field-priv')" class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
-              </div>
-            </div>
-            <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-priv" data-secret="true"></div>
-          </div>
-
-          <!-- ECDSA Public Key -->
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <div class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-              <span>ECDSA P-256 Public Key (Uncompressed Point)</span>
-              <button onclick="copyField('field-pub')" class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
-            </div>
-            <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-pub"></div>
-          </div>
-
-          <!-- Signature Nonce -->
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <div class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-              <span>128-bit Signature Nonce (<code class="lowercase">info="signature-nonce-128"</code>)</span>
-              <div class="space-x-2">
-                <button onclick="toggleMask('field-nonce', this)" id="toggle-field-nonce" class="text-slate-600 hover:text-slate-800 font-semibold lowercase">reveal</button>
-                <button onclick="copyField('field-nonce')" class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
-              </div>
-            </div>
-            <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-nonce" data-secret="true"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Live AES-256-GCM Encrypt / Decrypt Visualiser -->
-      <div id="vault-gcm-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 hidden">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">AES-256-GCM Live Encrypt / Decrypt</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Watch your derived AES-256 key lock a message, then watch the receiver check the authentication tag and unlock it. Every value is computed live from your key.</p>
-          </div>
-          <span id="gcm-badge" class="px-3 py-1 text-xs font-bold rounded-full shrink-0 bg-slate-100 text-slate-700 border border-slate-200">Waiting</span>
-        </div>
-
-        <div class="flex flex-col lg:flex-row gap-2">
-          <input type="text" id="input-gcm-test" maxlength="64" value="FLUXORA Pipeline - HKDF Verified Key Test" placeholder="Type a message (up to 64 bytes) to encrypt &amp; decrypt..." class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:ring-brand-500">
-          <div class="flex flex-wrap gap-2">
-            <button onclick="runGcmTrace(false)" id="btn-verify-gcm" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shrink-0 disabled:opacity-60">
-              Encrypt &amp; Verify Message
-            </button>
-            <button onclick="runGcmTrace(true)" id="btn-tamper-gcm" title="Flips one bit of the ciphertext before the receiver decrypts it" class="px-4 py-2 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition shrink-0 disabled:opacity-60">
-              Tamper test (flip 1 bit)
-            </button>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-          <span>The first 64 bytes are animated in 16-byte blocks. The same key and a fresh random nonce are used every run.</span>
-          <div class="flex items-center gap-2">
-            <label for="gcm-speed" class="font-semibold">Speed</label>
-            <select id="gcm-speed" class="px-2 py-1 text-[11px] font-semibold bg-white border border-slate-300 rounded-lg text-slate-700">
-              <option value="slow">Slow</option>
-              <option value="normal" selected>Normal</option>
-              <option value="fast">Fast</option>
-            </select>
-            <button onclick="replayGcm()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700">Replay</button>
-            <button onclick="skipGcm()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700">Skip to end</button>
-          </div>
-        </div>
-
-        <!-- What is happening right now -->
-        <div id="gcm-caption" class="p-3 rounded-xl bg-brand-50 border border-brand-200 text-xs text-brand-800 font-medium">Press <b>Encrypt &amp; Verify Message</b> to watch AES-256-GCM work step by step.</div>
-
-        <!-- Animated steps are built here -->
-        <div id="gcm-stage" class="space-y-3">
-          <div class="p-6 rounded-2xl border-2 border-dashed border-slate-200 text-center text-xs text-slate-500">Press <b>Encrypt &amp; Verify Message</b> to watch AES-256-GCM lock and unlock your message, step by step.</div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <span class="block text-[10px] font-bold text-slate-500 uppercase">96-bit GCM Nonce</span>
-            <span class="mono text-xs text-slate-800 break-all" id="field-gcm-nonce"></span>
-          </div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 md:col-span-2">
-            <span class="block text-[10px] font-bold text-slate-500 uppercase">Ciphertext + 128-bit Auth Tag</span>
-            <span class="mono text-xs text-slate-800 break-all" id="field-gcm-cipher"></span>
-          </div>
-        </div>
-        <div id="gcm-result-box" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <span class="text-xs text-emerald-900 font-medium">Decrypted Plaintext: <b class="mono" id="field-gcm-plain"></b></span>
-          <span id="gcm-result-flag" class="text-xs text-emerald-700 font-bold">&check; Tag &amp; Plaintext Validated</span>
-        </div>
-      </div>
-
-      <!-- File Storage & Export Actions -->
-      <div id="vault-storage-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3 hidden">
-        <h2 class="text-base font-bold text-slate-900">Key Vault Persistence &amp; Export</h2>
-        <div class="flex flex-wrap items-center gap-3">
-          <button onclick="showSaveVaultModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center space-x-1.5 shadow-xs">
-            <i data-lucide="shield" class="w-4 h-4 text-brand-600"></i>
-            <span>Save Encrypted Vault (.evault)</span>
-          </button>
-          <button onclick="downloadPem()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center space-x-1.5 shadow-xs">
-            <i data-lucide="download" class="w-4 h-4 text-slate-600"></i>
-            <span>Export Public Key (PEM)</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Navigation Footer -->
-      <div class="flex items-center justify-between">
-        <button onclick="switchTab('analyze')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
-          &larr; Back to Analyze
-        </button>
-        <button onclick="switchTab('attack')" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow-md shadow-brand-500/20 transition">
-          Proceed to Attack &amp; NIST &rarr;
-        </button>
-      </div>
-
-    </div>
-
-    <!-- ============================================================== -->
-    <!-- TAB 4: ATTACK & NIST SP 800-22 BENCHMARK                       -->
-    <!-- ============================================================== -->
-    <div id="tab-attack" class="tab-content hidden space-y-6">
-      
-      <!-- NIST SP 800-22 Benchmark Card -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div>
-          <h2 class="text-base font-bold text-slate-900">NIST SP 800-22 Statistical Randomness Benchmark</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Evaluates uniformity &amp; bit independence (passes if <b>p-value &ge; 0.01</b>) side-by-side: Raw Physical IKM vs. RFC 5869 HKDF Output.</p>
-        </div>
-
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
-              <tr>
-                <th class="py-3 px-4">NIST SP 800-22 Test Suite</th>
-                <th class="py-3 px-3 text-right">Raw IKM (4,096 B) p-value</th>
-                <th class="py-3 px-4 text-center">Raw Verdict</th>
-                <th class="py-3 px-3 text-right">HKDF Stream (4,096 B) p-value</th>
-                <th class="py-3 px-4 text-center">HKDF Verdict</th>
-              </tr>
-            </thead>
-            <tbody id="nist-table-body" class="divide-y divide-slate-100 font-medium">
-              <tr>
-                <td colspan="5" class="py-8 text-center text-slate-400">Derive keys in Tab 3 to run the NIST SP 800-22 benchmark suite.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Core Thesis Callout -->
-        <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 flex items-start space-x-2.5 text-xs text-amber-950">
-          <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-          <div>
-            <b>Why Step 2 Gates Entropy Before Hashing:</b> Cryptographic extraction (HKDF/SHA-256) makes <i>any</i> output pass NIST statistical tests—even if the raw hardware was stuck! Checking min-entropy and the NIST SP 800-90B health tests <i>before</i> HKDF keeps predictable sensor noise out of your keys.
-          </div>
-        </div>
-      </div>
-
-      <!-- Exploit Demo Card -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Cryptanalytic Exploit Demo: 2<sup>20</sup> Low-Entropy Key Recovery</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Encrypt your own text under two AES-256-GCM keys — an insecure 20-bit seed key vs. your gate-approved 256-bit HKDF key — then run a real ciphertext-only brute-force decryption across all <b>1,048,576 (2<sup>20</sup>)</b> candidates.</p>
-          </div>
-          <span id="exploit-target-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">Target: Standalone 256-bit Key</span>
-        </div>
-
-        <!-- How it works (plain English) -->
-        <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs text-slate-700 grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <span class="font-bold text-slate-900 block mb-0.5">How does the attacker know it found the right key?</span>
-            The attacker only gets the public <b>nonce + ciphertext</b> (never either key) and runs real <code class="mono text-[11px]">AESGCM.decrypt()</code> on every candidate. Wrong keys fail AES-GCM's 128-bit authentication tag (<code class="mono text-[11px]">InvalidTag</code>); only the true key unlocks the tag and reveals your text.
-          </div>
-          <div>
-            <span class="font-bold text-slate-900 block mb-0.5">Why does one crack and the other survive?</span>
-            The insecure key comes from a <b>20-bit seed</b> (2<sup>20</sup> = 1,048,576 possible keys), so searching all 2<sup>20</sup> seeds is guaranteed to hit it. Your gated HKDF key has <b>256-bit entropy</b> (2<sup>256</sup> keys), so testing 2<sup>20</sup> seeds covers ~0% of its keyspace and gets 1,048,576 <code class="mono text-[11px]">InvalidTag</code> rejections.
-          </div>
-        </div>
-
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-          <div class="space-y-1.5">
-            <label for="input-exploit-plaintext" class="block text-xs font-bold text-slate-700">Secret Text to Encrypt &amp; Attack</label>
-            <div class="flex flex-col sm:flex-row gap-2.5">
-              <input type="text" id="input-exploit-plaintext" value="Transfer $50,000 to Account #98412" placeholder="Type any secret message to encrypt with both keys..." class="flex-1 px-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-xl font-medium text-slate-800 focus:ring-brand-500 focus:border-brand-500">
-              <button onclick="runExploit()" id="btn-run-exploit" class="py-2.5 px-5 rounded-xl font-bold text-xs bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-500/20 transition flex items-center justify-center space-x-2 shrink-0">
-                <i data-lucide="flame" class="w-4 h-4"></i>
-                <span>Encrypt &amp; Run 2<sup>20</sup> Brute Force</span>
+            <div class="flex items-center space-x-2">
+              <button onclick="applyThresholds()"
+                class="px-4 py-2 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-xs transition">
+                Apply Settings
+              </button>
+              <button onclick="resetThresholds()"
+                class="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl transition">
+                Reset Defaults
               </button>
             </div>
-            <div class="text-[11px] text-slate-500 font-medium" id="exploit-progress-text">
-              Enter any text above and run real AES-256-GCM decryption trials across all 1,048,576 (2<sup>20</sup>) seeds.
-            </div>
           </div>
 
-          <!-- Live Intercepted Ciphertexts (shown once encryption begins) -->
-          <div id="exploit-cipher-preview" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-            <div class="p-2.5 rounded-lg bg-white border border-red-200 text-[11px]">
-              <span class="block text-[10px] uppercase font-bold text-red-700 mb-0.5">Intercepted Ciphertext &bull; Insecure 20-bit Key</span>
-              <div id="exp-live-weak-ct" class="mono text-[10px] text-slate-600 break-all"></div>
-            </div>
-            <div class="p-2.5 rounded-lg bg-white border border-emerald-200 text-[11px]">
-              <span class="block text-[10px] uppercase font-bold text-emerald-700 mb-0.5">Intercepted Ciphertext &bull; Gate-Approved HKDF Key</span>
-              <div id="exp-live-strong-ct" class="mono text-[10px] text-slate-600 break-all"></div>
-            </div>
-          </div>
-
-          <!-- Live Animated Progress Bar -->
-          <div id="exploit-progress-wrap" class="hidden space-y-1.5">
-            <div class="flex justify-between text-[11px] font-mono text-slate-600">
-              <span id="exploit-phase-label">Running real AES-GCM decryption trials...</span>
-              <span id="exploit-pct-label">0%</span>
-            </div>
-            <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
-              <div id="exploit-progress-bar" class="bg-red-600 h-full rounded-full transition-all duration-100 w-0"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Exploit Comparison Cards -->
-        <div id="exploit-results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 hidden">
-          
-          <!-- Weak Key Card -->
-          <div class="rounded-2xl border-2 border-red-200 bg-white p-5 shadow-xs space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-red-100">
-              <span class="text-sm font-bold text-red-950 flex items-center space-x-2">
-                <i data-lucide="unlock" class="w-4 h-4 text-red-600"></i>
-                <span>Insecure Key (20-bit Seed)</span>
+          <!-- Quality gate: fixed default gatekeeper + one optional second check -->
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/80 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Quality Gate</span>
+                <p class="text-[11px] text-slate-500">The default gatekeeper is always on. You can add one optional
+                  second check on top of it.</p>
+              </div>
+              <span id="badge-active-method"
+                class="px-2.5 py-1 text-xs font-bold rounded-lg bg-blue-100 text-blue-800 border border-blue-200 self-start sm:self-center">
+                Default gate + Isolation Forest active
               </span>
-              <span class="px-2.5 py-0.5 text-[11px] font-extrabold bg-red-100 text-red-800 rounded-full border border-red-300">CRACKED</span>
             </div>
-
-            <div class="space-y-3 text-xs">
-              <div class="grid grid-cols-2 gap-2">
-                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span class="block text-[10px] uppercase font-bold text-slate-500">AES-GCM Trials &amp; Time</span>
-                  <span id="exp-weak-time" class="font-bold text-slate-800"></span>
-                </div>
-                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span class="block text-[10px] uppercase font-bold text-slate-500">Real Decrypt Speed</span>
-                  <span id="exp-weak-speed" class="font-bold text-red-700 font-mono"></span>
-                </div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span class="block text-[10px] uppercase font-bold text-slate-500">GCM Tag Verified at Seed</span>
-                <span id="exp-weak-seed" class="mono font-bold text-red-600"></span>
-              </div>
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span class="block text-[10px] uppercase font-bold text-slate-500">Recovered AES-256 Key</span>
-                <span id="exp-weak-key" class="mono font-bold text-slate-800 break-all"></span>
-              </div>
-              <div class="p-2.5 rounded-lg bg-red-50 border border-red-200">
-                <span class="block text-[10px] uppercase font-bold text-red-700">Decrypted Plaintext (Exposed)</span>
-                <span id="exp-weak-plain" class="mono font-bold text-red-900 break-all"></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Gated Strong Key Card -->
-          <div class="rounded-2xl border-2 border-emerald-200 bg-white p-5 shadow-xs space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-emerald-100">
-              <span class="text-sm font-bold text-emerald-950 flex items-center space-x-2">
-                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
-                <span>Gate-Approved HKDF Key (256-bit)</span>
-              </span>
-              <span class="px-2.5 py-0.5 text-[11px] font-extrabold bg-emerald-100 text-emerald-800 rounded-full border border-emerald-300">SURVIVED</span>
-            </div>
-
-            <div class="space-y-3 text-xs">
-              <div class="grid grid-cols-2 gap-2">
-                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span class="block text-[10px] uppercase font-bold text-slate-500">AES-GCM Trials &amp; Time</span>
-                  <span id="exp-strong-time" class="font-bold text-slate-800"></span>
-                </div>
-                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span class="block text-[10px] uppercase font-bold text-slate-500">Full 2<sup>256</sup> Space Time</span>
-                  <span id="exp-strong-margin" class="font-bold text-emerald-700 font-mono">~10<sup>63</sup> years</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <!-- Default gatekeeper: fixed, not a choice -->
+              <div class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-emerald-200 bg-emerald-50/60">
+                <div
+                  class="w-4 h-4 mt-0.5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 text-[10px] font-bold">
+                  &check;</div>
+                <div>
+                  <div class="text-xs font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                    NIST SP 800-90B Health Tests
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">DEFAULT &middot; ALWAYS ON</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Continuous Repetition Count (RCT) &amp; Adaptive
+                    Proportion (APT) tests, together with the min-entropy bound below.</p>
                 </div>
               </div>
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span class="block text-[10px] uppercase font-bold text-slate-500">GCM Tag Verification Result</span>
-                <span class="font-bold text-emerald-700">0 / 1,048,576 valid tags &bull; 1,048,576 InvalidTag rejections</span>
-              </div>
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span class="block text-[10px] uppercase font-bold text-slate-500">Recovered Key</span>
-                <span id="exp-strong-key" class="mono font-bold text-slate-500">Not found (keyspace is 2^256, not 2^20)</span>
-              </div>
-              <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
-                <span class="block text-[10px] uppercase font-bold text-emerald-700">Decrypted Plaintext</span>
-                <span class="font-bold text-emerald-900">&check; Unreadable &mdash; ciphertext stayed locked after all 2<sup>20</sup> trials</span>
-              </div>
+              <!-- Second option -->
+              <button type="button" id="btn-toggle-iso" onclick="toggleSecondOption()" role="switch" aria-checked="true"
+                class="flex items-start gap-3 p-3 rounded-xl border-2 text-left transition bg-white border-brand-500 shadow-xs">
+                <span id="switch-iso"
+                  class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-brand-600 transition mt-0.5">
+                  <span id="switch-iso-knob"
+                    class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform translate-x-4"></span>
+                </span>
+                <div>
+                  <div class="text-xs font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                    Second option: Isolation Forest
+                    <span id="iso-state-pill"
+                      class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">ON</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Adds an unsupervised ML anomaly check on the 64-byte
+                    windows. When ON, a source must pass this <b>and</b> the default gate.</p>
+                </div>
+              </button>
             </div>
           </div>
 
-        </div>
-      </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <!-- Min-Entropy Slider -->
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700">Min-Entropy Bound &ge;</span>
+                <span id="label-min-entropy" class="font-bold text-brand-600 font-mono">4.50 bits/B</span>
+              </div>
+              <input type="range" id="slider-min-entropy" min="0" max="8" step="0.1" value="4.5"
+                oninput="updateThresholdLabel('min-entropy')" class="w-full accent-brand-600">
+              <p class="text-[10px] text-slate-400">Worst-case predictability per byte (max ideal = 8.0 bits/B).</p>
+            </div>
 
-      <!-- Navigation Footer -->
-      <div class="flex items-center justify-between">
-        <button onclick="switchTab('vault')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
-          &larr; Back to Key Vault
-        </button>
-        <button onclick="switchTab('custody')" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow-md shadow-brand-500/20 transition">
-          Proceed to Key Vault &amp; Custody &rarr;
-        </button>
-      </div>
-
-    </div>
-
-    <!-- ============================================================== -->
-    <!-- TAB 5: THRESHOLD KEY PROTECTION & LIFECYCLE MANAGEMENT         -->
-    <!-- ============================================================== -->
-    <div id="tab-custody" class="tab-content hidden space-y-6">
-
-      <!-- Card 1: Module 3 Connection & Shamir Split Setup -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Module 5: Threshold Key Protection &amp; Lifecycle Custody</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Splits Module 3 keys using custom <b>Shamir's Secret Sharing (k-of-n)</b> over GF(2<sup>8</sup>), wraps every share with <b>Argon2id + AES-256-GCM</b>, and manages key TTL, revocation, and rotation with <b>zero plaintext keys</b> stored in SQLite.</p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span id="custody-zero-plaintext-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">0 Plaintext Keys Stored</span>
-            <span id="custody-kdf-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Argon2id</span>
-          </div>
-        </div>
-
-        <!-- Module 3 Link Banner -->
-        <div id="custody-module3-banner" class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-xs">
-          <div class="flex items-center gap-2.5">
-            <i data-lucide="link-2" class="w-4 h-4 text-brand-600 shrink-0"></i>
-            <span id="custody-module3-text">Checking Module 3 key derivation state...</span>
-          </div>
-          <button onclick="switchTab('vault')" id="btn-custody-goto-m3" class="hidden px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shrink-0">Go to Step 3</button>
-        </div>
-
-        <!-- Split & Encrypt Configuration -->
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-1">
-          <div class="md:col-span-3 space-y-1">
-            <label class="block text-[11px] font-bold text-slate-700">Target Key (from Module 3)</label>
-            <select id="custody-key-type" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-semibold text-slate-800">
-              <option value="aes-256">AES-256 Symmetric Key (32 B)</option>
-              <option value="ecdsa-p256">ECDSA P-256 Private Key (32 B)</option>
-            </select>
-          </div>
-
-          <div class="md:col-span-2 space-y-1">
-            <label class="block text-[11px] font-bold text-slate-700">Threshold (k)</label>
-            <input type="number" id="custody-k" min="2" max="15" value="3" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800">
-          </div>
-
-          <div class="md:col-span-2 space-y-1">
-            <label class="block text-[11px] font-bold text-slate-700">Total Shares (n)</label>
-            <input type="number" id="custody-n" min="2" max="20" value="5" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800">
-          </div>
-
-          <div class="md:col-span-2 space-y-1">
-            <label class="block text-[11px] font-bold text-slate-700">Key TTL (seconds)</label>
-            <input type="number" id="custody-ttl" min="5" max="31536000" value="3600" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800">
-            <div class="flex flex-wrap gap-1 pt-0.5">
-              <button type="button" onclick="setCustodyTtl(30)" class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">30s</button>
-              <button type="button" onclick="setCustodyTtl(300)" class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">5m</button>
-              <button type="button" onclick="setCustodyTtl(3600)" class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">1h</button>
-              <button type="button" onclick="setCustodyTtl(86400)" class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">24h</button>
+            <!-- Window Size Badge -->
+            <div
+              class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between text-xs">
+              <div>
+                <span class="font-semibold text-slate-700 block">Feature Window</span>
+                <span class="text-slate-500 text-[11px]">Mean &amp; variance per window (scatter plot &amp; Isolation Forest).</span>
+              </div>
+              <span
+                class="px-2.5 py-1 rounded-lg font-bold bg-brand-50 text-brand-700 border border-brand-200 font-mono shrink-0">64
+                Bytes</span>
             </div>
           </div>
+        </div>
 
-          <div class="md:col-span-3 space-y-1">
-            <label class="block text-[11px] font-bold text-slate-700">Share Custody Passphrase (min 8)</label>
-            <input type="password" id="custody-passphrase" value="fluxora-custody-2026" placeholder="Argon2id share passphrase" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-medium text-slate-800">
+        <!-- Visual Per-Source Verdict Cards -->
+        <div id="analyze-diagnostic-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4 hidden"></div>
+
+        <!-- Full Statistical & Gate Verification Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Detailed Statistical &amp; Gate Metrics</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Click any row or card to inspect its byte uniformity and window
+                feature plots below.</p>
+            </div>
+            <span id="gate-summary-pill"
+              class="px-3 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-700">Awaiting Analysis</span>
+          </div>
+
+          <div id="analyze-banner"
+            class="flex items-center space-x-2 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium">
+            <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i>
+            <span id="analyze-banner-text">Harvest entropy in Tab 1 to evaluate sensor quality here.</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs">
+              <thead
+                class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                <tr>
+                  <th class="py-3 px-4">Entropy Source</th>
+                  <th class="py-3 px-3 text-right">Shannon (b/B)</th>
+                  <th class="py-3 px-3 text-right">Min-Entropy (b/B)</th>
+                  <th id="th-gate-metric" class="py-3 px-3 text-right">NIST Health (RCT/APT)</th>
+                  <th class="py-3 px-4 text-center">Gate Verdict</th>
+                </tr>
+              </thead>
+              <tbody id="analyze-table-body" class="divide-y divide-slate-100 font-medium">
+                <tr>
+                  <td colspan="5" class="py-8 text-center text-slate-400">No entropy analyzed yet.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <button onclick="protectModule3Key()" id="btn-custody-protect" class="py-2.5 px-5 rounded-xl font-bold text-xs bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/20 transition flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
-            <i data-lucide="split" class="w-4 h-4"></i>
-            <span>Split Key into Encrypted Shares (k-of-n)</span>
-          </button>
-          <button onclick="exportCustodyMetadata()" class="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition">
-            <i data-lucide="database" class="w-3.5 h-3.5 text-brand-600"></i>
-            <span>Export Vault Metadata JSON</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Card 2: Key Lifecycle Registry -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Key Lifecycle Vault Registry (SQLite Metadata)</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Select any managed key version to inspect its encrypted shares, verify recovery, revoke/expire, or rotate to a fresh version.</p>
-          </div>
-          <span id="custody-count-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0 Managed Keys</span>
-        </div>
-
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
-              <tr>
-                <th class="py-2.5 px-3">Key ID &amp; Version</th>
-                <th class="py-2.5 px-3">Type</th>
-                <th class="py-2.5 px-3">Threshold</th>
-                <th class="py-2.5 px-3">SHA-256 Fingerprint</th>
-                <th class="py-2.5 px-3">TTL Remaining</th>
-                <th class="py-2.5 px-3 text-center">Lifecycle State</th>
-                <th class="py-2.5 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="custody-keys-tbody" class="divide-y divide-slate-100 font-medium">
-              <tr>
-                <td colspan="7" class="py-8 text-center text-slate-400">No keys protected yet. Derive a key in Step 3 and click <b>Split Key into Encrypted Shares</b> above.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Card 3: Active Key Shares & Live 4-Demo Security Suite -->
-      <div id="custody-workspace" class="hidden space-y-6">
-
-        <!-- Encrypted Shares Grid -->
+        <!-- Visualizer Charts Card -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                <span>Encrypted Share Custody</span>
-                <span id="custody-selected-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200 font-mono"></span>
-              </h2>
-              <p class="text-xs text-slate-500 mt-0.5">Tick any <b>k</b> shares below for Threshold Recovery, or download individual Argon2id + AES-256-GCM <code>.eshare</code> envelopes.</p>
+              <h2 class="text-base font-bold text-slate-900">Entropy Distribution &amp; Window Feature Space</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Visual check comparing raw byte uniformity (left) and how the
+                64-byte windows are spread (right).</p>
             </div>
-            <div class="flex items-center gap-2">
-              <label class="text-[11px] font-bold text-slate-600">Demo Passphrase:</label>
-              <input type="password" id="custody-demo-passphrase" value="fluxora-custody-2026" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-medium w-44">
-            </div>
+            <select id="chart-source-select" onchange="renderChartsForSelected()"
+              class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg text-slate-700 shadow-xs">
+              <option value="">Select a Source...</option>
+            </select>
           </div>
 
-          <div id="custody-shares-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-1">
+            <!-- Histogram Chart -->
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+              <h3 class="text-xs font-bold text-slate-800">Byte Value Distribution (0–255 Uniformity)</h3>
+              <div class="h-64 relative">
+                <canvas id="canvas-histogram"></canvas>
+              </div>
+              <p class="text-[11px] text-slate-500">Healthy randomness stays near the dashed uniform reference line
+                across all bins; dead inputs spike into a single bar.</p>
+            </div>
+
+            <!-- Scatter Chart -->
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+              <h3 class="text-xs font-bold text-slate-800">Window Feature Space (Mean vs. Variance)</h3>
+              <div class="h-64 relative">
+                <canvas id="canvas-scatter"></canvas>
+              </div>
+              <p class="text-[11px] text-slate-500">Each dot is a 64-byte window. Genuine noise forms a cloud around the
+                &times; (the ideal centre of uniform random bytes: mean 127.5, variance &asymp; 5461), while constant
+                data collapses to a point far away from it. With the Isolation Forest option on, flagged windows turn
+                red.</p>
+            </div>
+          </div>
         </div>
 
-        <!-- 4 Live Security Demonstrations -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          <!-- Demo 1: Threshold Recovery (k-of-n) -->
-          <div class="bg-white rounded-2xl border-2 border-emerald-200 p-5 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center">1</span>
-                <span>Threshold Recovery (k-of-n)</span>
-              </h3>
-              <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded-full">LAGRANGE INTERPOLATION</span>
-            </div>
-            <p class="text-xs text-slate-500">Select any <b>k</b> valid encrypted shares above (e.g., 3 of 5) and reconstruct the exact key in memory without storing any plaintext on disk.</p>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="runThresholdRecovery()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5">
-                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-                <span>Reconstruct with Selected Shares</span>
-              </button>
-              <button onclick="selectDefaultThresholdShares()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-                Pick 3 Valid Shares (#1, #3, #5)
-              </button>
-            </div>
-            <div id="custody-demo1-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
-          </div>
-
-          <!-- Demo 2: Theft Resistance (k-1 shares) -->
-          <div class="bg-white rounded-2xl border-2 border-amber-200 p-5 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="w-6 h-6 rounded-full bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center">2</span>
-                <span>Theft Resistance (k &minus; 1 Shares)</span>
-              </h3>
-              <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-full">ZERO KEY LEAKAGE</span>
-            </div>
-            <p class="text-xs text-slate-500">Simulates an attacker stealing <b>k &minus; 1</b> shares (e.g., 2 of 5): verifies the threshold gate blocks recovery and raw Lagrange interpolation leaks zero bits.</p>
-            <button onclick="runTheftResistanceDemo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition flex items-center gap-1.5">
-              <i data-lucide="shield-off" class="w-3.5 h-3.5"></i>
-              <span>Attack with Only (k &minus; 1) Shares</span>
-            </button>
-            <div id="custody-demo2-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
-          </div>
-
-          <!-- Demo 3: Single-Byte Tamper Detection -->
-          <div class="bg-white rounded-2xl border-2 border-rose-200 p-5 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center">3</span>
-                <span>Single-Byte Tamper Detection</span>
-              </h3>
-              <span class="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-800 rounded-full">ARGON2ID + AES-256-GCM</span>
-            </div>
-            <p class="text-xs text-slate-500">Flips a single byte inside an encrypted <code>.eshare</code> ciphertext and proves AES-256-GCM immediately detects tampering and rejects the share.</p>
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="custody-tamper-share-select" class="px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl font-semibold text-slate-700"></select>
-              <button onclick="runTamperDetectionDemo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition flex items-center gap-1.5">
-                <i data-lucide="bug" class="w-3.5 h-3.5"></i>
-                <span>Flip 1 Byte &amp; Verify Rejection</span>
-              </button>
-            </div>
-            <div id="custody-demo3-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
-          </div>
-
-          <!-- Demo 4: Revocation, TTL Expiration & Rotation -->
-          <div class="bg-white rounded-2xl border-2 border-brand-200 p-5 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-extrabold flex items-center justify-center">4</span>
-                <span>Revocation, Expiration &amp; Key Rotation</span>
-              </h3>
-              <span class="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-800 rounded-full">KEY LIFECYCLE</span>
-            </div>
-            <p class="text-xs text-slate-500">Mark the selected key as <b>Revoked</b> or <b>Expired</b>, verify share reconstruction is immediately blocked, then rotate to a fresh active key version (v+1).</p>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="revokeSelectedCustodyKey()" class="px-3 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition">Revoke (Compromised)</button>
-              <button onclick="expireSelectedCustodyKey()" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition">Simulate TTL Expiry</button>
-              <button onclick="rotateSelectedCustodyKey()" class="px-3 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white transition">Rotate to Fresh Version</button>
-            </div>
-            <div id="custody-demo4-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- Card 4: Lifecycle Audit Log -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+        <!-- Navigation Footer -->
         <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Custody &amp; Lifecycle Audit Log</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Immutable SQLite event trail of key splits, recoveries, blocked access attempts, tamper rejections, revocations, and rotations.</p>
+          <button onclick="switchTab('harvest')"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            &larr; Back to Harvest
+          </button>
+          <button onclick="switchTab('vault')" id="btn-proceed-vault"
+            class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow-md shadow-brand-500/20 transition">
+            Proceed to Key Vault &rarr;
+          </button>
+        </div>
+
+      </div>
+
+      <!-- ============================================================== -->
+      <!-- TAB 3: HKDF CRYPTOGRAPHIC KEY VAULT                            -->
+      <!-- ============================================================== -->
+      <div id="tab-vault" class="tab-content hidden space-y-6">
+
+        <!-- Visual Conditioning Pipeline & Derive Action Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">RFC 5869 HKDF-SHA256 Key Conditioning &amp; Vault</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Only gate-approved physical noise becomes Input Keying Material
+                (IKM), conditioned with a fresh 256-bit salt into isolated cryptographic keys.</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0"
+              id="vault-gate-status-pill">Checking Gate...</span>
           </div>
-          <button onclick="loadCustodyState()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-slate-700">Refresh</button>
+
+          <!-- Dynamic Gate Flow Banner -->
+          <div id="vault-pipeline-flow" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center gap-2" id="vault-source-pills">
+              <span class="text-slate-500">Harvest and analyze entropy in Steps 1–2 to inspect approved sources.</span>
+            </div>
+          </div>
+
+          <!-- Lockout Alert (shown when analyses ran and 0 passed) -->
+          <div id="vault-lockout-banner"
+            class="hidden p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-start space-x-3">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-red-600 shrink-0 mt-0.5"></i>
+            <div>
+              <div class="font-bold text-sm text-red-950">Key Derivation Locked by Security Gate</div>
+              <p class="mt-0.5 text-red-800">Zero captured sources cleared the Security Gate (min-entropy bound and NIST
+                SP 800-90B health tests). FLUXORA blocks key generation so predictable sensor noise can never become
+                weak cryptographic keys.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <button onclick="deriveKeys()" id="btn-derive"
+              class="py-2.5 px-5 rounded-xl font-bold text-xs bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/20 transition flex items-center justify-center space-x-2 disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+              <span>Derive Cryptographic Keys (HKDF-SHA256)</span>
+            </button>
+            <div id="vault-derivation-meta" class="text-xs text-slate-600 font-medium">
+              Awaiting approved entropy sources...
+            </div>
+          </div>
         </div>
-        <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-64 overflow-y-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 sticky top-0">
-              <tr>
-                <th class="py-2 px-3">Timestamp (UTC)</th>
-                <th class="py-2 px-3">Key ID</th>
-                <th class="py-2 px-3">Event</th>
-                <th class="py-2 px-3 text-center">Outcome</th>
-                <th class="py-2 px-3">Details</th>
-              </tr>
-            </thead>
-            <tbody id="custody-audit-tbody" class="divide-y divide-slate-100 text-[11px]">
-              <tr><td colspan="5" class="py-6 text-center text-slate-400">No lifecycle events recorded yet.</td></tr>
-            </tbody>
-          </table>
+
+        <!-- Derived Keys Display Card -->
+        <div id="vault-keys-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 hidden">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">Derived Domain-Separated Keys</h2>
+            <span
+              class="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200">HKDF-Extract
+              &amp; Expand Verified</span>
+          </div>
+
+          <div class="space-y-3" id="keyfields-container">
+            <!-- Salt -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div
+                class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                <span>HKDF Extraction Salt (256-bit / 32 bytes &bull; CSPRNG)</span>
+                <button onclick="copyField('field-salt')"
+                  class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
+              </div>
+              <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-salt"></div>
+            </div>
+
+            <!-- AES Key -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div
+                class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                <span>AES-256 Symmetric Key (<code class="lowercase">info="aes-256-key"</code>)</span>
+                <div class="space-x-2">
+                  <button onclick="toggleMask('field-aes', this)" id="toggle-field-aes"
+                    class="text-slate-600 hover:text-slate-800 font-semibold lowercase">reveal</button>
+                  <button onclick="copyField('field-aes')"
+                    class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
+                </div>
+              </div>
+              <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-aes"
+                data-secret="true"></div>
+            </div>
+
+            <!-- ECDSA Private Key -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div
+                class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                <span>ECDSA P-256 Private Signing Key (<code class="lowercase">secp256r1</code>)</span>
+                <div class="space-x-2">
+                  <button onclick="toggleMask('field-priv', this)" id="toggle-field-priv"
+                    class="text-slate-600 hover:text-slate-800 font-semibold lowercase">reveal</button>
+                  <button onclick="copyField('field-priv')"
+                    class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
+                </div>
+              </div>
+              <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-priv"
+                data-secret="true"></div>
+            </div>
+
+            <!-- ECDSA Public Key -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div
+                class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                <span>ECDSA P-256 Public Key (Uncompressed Point)</span>
+                <button onclick="copyField('field-pub')"
+                  class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
+              </div>
+              <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-pub"></div>
+            </div>
+
+            <!-- Signature Nonce -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div
+                class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                <span>128-bit Signature Nonce (<code class="lowercase">info="signature-nonce-128"</code>)</span>
+                <div class="space-x-2">
+                  <button onclick="toggleMask('field-nonce', this)" id="toggle-field-nonce"
+                    class="text-slate-600 hover:text-slate-800 font-semibold lowercase">reveal</button>
+                  <button onclick="copyField('field-nonce')"
+                    class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
+                </div>
+              </div>
+              <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-nonce"
+                data-secret="true"></div>
+            </div>
+          </div>
         </div>
+
+        <!-- Live AES-256-GCM Encrypt / Decrypt Visualiser -->
+        <div id="vault-gcm-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 hidden">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">AES-256-GCM Live Encrypt / Decrypt</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Watch your derived AES-256 key lock a message, then watch the
+                receiver check the authentication tag and unlock it. Every value is computed live from your key.</p>
+            </div>
+            <span id="gcm-badge"
+              class="px-3 py-1 text-xs font-bold rounded-full shrink-0 bg-slate-100 text-slate-700 border border-slate-200">Waiting</span>
+          </div>
+
+          <div class="flex flex-col lg:flex-row gap-2">
+            <input type="text" id="input-gcm-test" maxlength="64" value="FLUXORA Pipeline - HKDF Verified Key Test"
+              placeholder="Type a message (up to 64 bytes) to encrypt &amp; decrypt..."
+              class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:ring-brand-500">
+            <div class="flex flex-wrap gap-2">
+              <button onclick="runGcmTrace(false)" id="btn-verify-gcm"
+                class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shrink-0 disabled:opacity-60">
+                Encrypt &amp; Verify Message
+              </button>
+              <button onclick="runGcmTrace(true)" id="btn-tamper-gcm"
+                title="Flips one bit of the ciphertext before the receiver decrypts it"
+                class="px-4 py-2 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition shrink-0 disabled:opacity-60">
+                Tamper test (flip 1 bit)
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>The first 64 bytes are animated in 16-byte blocks. The same key and a fresh random nonce are used
+              every run.</span>
+            <div class="flex items-center gap-2">
+              <label for="gcm-speed" class="font-semibold">Speed</label>
+              <select id="gcm-speed"
+                class="px-2 py-1 text-[11px] font-semibold bg-white border border-slate-300 rounded-lg text-slate-700">
+                <option value="slow">Slow</option>
+                <option value="normal" selected>Normal</option>
+                <option value="fast">Fast</option>
+              </select>
+              <button onclick="replayGcm()"
+                class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700">Replay</button>
+              <button onclick="skipGcm()"
+                class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700">Skip
+                to end</button>
+            </div>
+          </div>
+
+          <!-- What is happening right now -->
+          <div id="gcm-caption"
+            class="p-3 rounded-xl bg-brand-50 border border-brand-200 text-xs text-brand-800 font-medium">Press
+            <b>Encrypt &amp; Verify Message</b> to watch AES-256-GCM work step by step.</div>
+
+          <!-- Animated steps are built here -->
+          <div id="gcm-stage" class="space-y-3">
+            <div class="p-6 rounded-2xl border-2 border-dashed border-slate-200 text-center text-xs text-slate-500">
+              Press <b>Encrypt &amp; Verify Message</b> to watch AES-256-GCM lock and unlock your message, step by step.
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="block text-[10px] font-bold text-slate-500 uppercase">96-bit GCM Nonce</span>
+              <span class="mono text-xs text-slate-800 break-all" id="field-gcm-nonce"></span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 md:col-span-2">
+              <span class="block text-[10px] font-bold text-slate-500 uppercase">Ciphertext + 128-bit Auth Tag</span>
+              <span class="mono text-xs text-slate-800 break-all" id="field-gcm-cipher"></span>
+            </div>
+          </div>
+          <div id="gcm-result-box"
+            class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span class="text-xs text-emerald-900 font-medium">Decrypted Plaintext: <b class="mono"
+                id="field-gcm-plain"></b></span>
+            <span id="gcm-result-flag" class="text-xs text-emerald-700 font-bold">&check; Tag &amp; Plaintext
+              Validated</span>
+          </div>
+        </div>
+
+        <!-- File Storage & Export Actions -->
+        <div id="vault-storage-card"
+          class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3 hidden">
+          <h2 class="text-base font-bold text-slate-900">Key Vault Persistence &amp; Export</h2>
+          <div class="flex flex-wrap items-center gap-3">
+            <button onclick="showSaveVaultModal()"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center space-x-1.5 shadow-xs">
+              <i data-lucide="shield" class="w-4 h-4 text-brand-600"></i>
+              <span>Save Encrypted Vault (.evault)</span>
+            </button>
+            <button onclick="downloadPem()"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center space-x-1.5 shadow-xs">
+              <i data-lucide="download" class="w-4 h-4 text-slate-600"></i>
+              <span>Export Public Key (PEM)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Footer -->
+        <div class="flex items-center justify-between">
+          <button onclick="switchTab('analyze')"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            &larr; Back to Analyze
+          </button>
+          <button onclick="switchTab('attack')"
+            class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow-md shadow-brand-500/20 transition">
+            Proceed to Attack &amp; NIST &rarr;
+          </button>
+        </div>
+
       </div>
 
-      <!-- Navigation Footer -->
-      <div class="flex items-center justify-between">
-        <button onclick="switchTab('attack')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
-          &larr; Back to Attack &amp; NIST
-        </button>
-        <button onclick="switchTab('vault')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
-          Return to Step 3 (Key Vault)
-        </button>
+      <!-- ============================================================== -->
+      <!-- TAB 4: ATTACK & NIST SP 800-22 BENCHMARK                       -->
+      <!-- ============================================================== -->
+      <div id="tab-attack" class="tab-content hidden space-y-6">
+
+        <!-- NIST SP 800-22 Benchmark Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">NIST SP 800-22 Statistical Randomness Benchmark</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Evaluates uniformity &amp; bit independence (passes if <b>p-value
+                &ge; 0.01</b>) side-by-side: Raw Physical IKM vs. RFC 5869 HKDF Output.</p>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs">
+              <thead
+                class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                <tr>
+                  <th class="py-3 px-4">NIST SP 800-22 Test Suite</th>
+                  <th class="py-3 px-3 text-right">Raw IKM (4,096 B) p-value</th>
+                  <th class="py-3 px-4 text-center">Raw Verdict</th>
+                  <th class="py-3 px-3 text-right">HKDF Stream (4,096 B) p-value</th>
+                  <th class="py-3 px-4 text-center">HKDF Verdict</th>
+                </tr>
+              </thead>
+              <tbody id="nist-table-body" class="divide-y divide-slate-100 font-medium">
+                <tr>
+                  <td colspan="5" class="py-8 text-center text-slate-400">Derive keys in Tab 3 to run the NIST SP 800-22
+                    benchmark suite.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Core Thesis Callout -->
+          <div
+            class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 flex items-start space-x-2.5 text-xs text-amber-950">
+            <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <div>
+              <b>Why Step 2 Gates Entropy Before Hashing:</b> Cryptographic extraction (HKDF/SHA-256) makes <i>any</i>
+              output pass NIST statistical tests—even if the raw hardware was stuck! Checking min-entropy and the NIST
+              SP 800-90B health tests <i>before</i> HKDF keeps predictable sensor noise out of your keys.
+            </div>
+          </div>
+        </div>
+
+        <!-- Exploit Demo Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Cryptanalytic Exploit Demo: 2<sup>20</sup> Low-Entropy Key
+                Recovery</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Encrypt your own text under two AES-256-GCM keys — an insecure
+                20-bit seed key vs. your gate-approved 256-bit HKDF key — then run a real ciphertext-only brute-force
+                decryption across all <b>1,048,576 (2<sup>20</sup>)</b> candidates.</p>
+            </div>
+            <span id="exploit-target-pill"
+              class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">Target: Standalone
+              256-bit Key</span>
+          </div>
+
+          <!-- How it works (plain English) -->
+          <div
+            class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs text-slate-700 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <span class="font-bold text-slate-900 block mb-0.5">How does the attacker know it found the right
+                key?</span>
+              The attacker only gets the public <b>nonce + ciphertext</b> (never either key) and runs real <code
+                class="mono text-[11px]">AESGCM.decrypt()</code> on every candidate. Wrong keys fail AES-GCM's 128-bit
+              authentication tag (<code class="mono text-[11px]">InvalidTag</code>); only the true key unlocks the tag
+              and reveals your text.
+            </div>
+            <div>
+              <span class="font-bold text-slate-900 block mb-0.5">Why does one crack and the other survive?</span>
+              The insecure key comes from a <b>20-bit seed</b> (2<sup>20</sup> = 1,048,576 possible keys), so searching
+              all 2<sup>20</sup> seeds is guaranteed to hit it. Your gated HKDF key has <b>256-bit entropy</b>
+              (2<sup>256</sup> keys), so testing 2<sup>20</sup> seeds covers ~0% of its keyspace and gets 1,048,576
+              <code class="mono text-[11px]">InvalidTag</code> rejections.
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="space-y-1.5">
+              <label for="input-exploit-plaintext" class="block text-xs font-bold text-slate-700">Secret Text to Encrypt
+                &amp; Attack</label>
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <input type="text" id="input-exploit-plaintext" value="Transfer $50,000 to Account #98412"
+                  placeholder="Type any secret message to encrypt with both keys..."
+                  class="flex-1 px-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-xl font-medium text-slate-800 focus:ring-brand-500 focus:border-brand-500">
+                <button onclick="runExploit()" id="btn-run-exploit"
+                  class="py-2.5 px-5 rounded-xl font-bold text-xs bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-500/20 transition flex items-center justify-center space-x-2 shrink-0">
+                  <i data-lucide="flame" class="w-4 h-4"></i>
+                  <span>Encrypt &amp; Run 2<sup>20</sup> Brute Force</span>
+                </button>
+              </div>
+              <div class="text-[11px] text-slate-500 font-medium" id="exploit-progress-text">
+                Enter any text above and run real AES-256-GCM decryption trials across all 1,048,576 (2<sup>20</sup>)
+                seeds.
+              </div>
+            </div>
+
+            <!-- Live Intercepted Ciphertexts (shown once encryption begins) -->
+            <div id="exploit-cipher-preview" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              <div class="p-2.5 rounded-lg bg-white border border-red-200 text-[11px]">
+                <span class="block text-[10px] uppercase font-bold text-red-700 mb-0.5">Intercepted Ciphertext &bull;
+                  Insecure 20-bit Key</span>
+                <div id="exp-live-weak-ct" class="mono text-[10px] text-slate-600 break-all"></div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-white border border-emerald-200 text-[11px]">
+                <span class="block text-[10px] uppercase font-bold text-emerald-700 mb-0.5">Intercepted Ciphertext
+                  &bull; Gate-Approved HKDF Key</span>
+                <div id="exp-live-strong-ct" class="mono text-[10px] text-slate-600 break-all"></div>
+              </div>
+            </div>
+
+            <!-- Live Animated Progress Bar -->
+            <div id="exploit-progress-wrap" class="hidden space-y-1.5">
+              <div class="flex justify-between text-[11px] font-mono text-slate-600">
+                <span id="exploit-phase-label">Running real AES-GCM decryption trials...</span>
+                <span id="exploit-pct-label">0%</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                <div id="exploit-progress-bar" class="bg-red-600 h-full rounded-full transition-all duration-100 w-0">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Exploit Comparison Cards -->
+          <div id="exploit-results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 hidden">
+
+            <!-- Weak Key Card -->
+            <div class="rounded-2xl border-2 border-red-200 bg-white p-5 shadow-xs space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-red-100">
+                <span class="text-sm font-bold text-red-950 flex items-center space-x-2">
+                  <i data-lucide="unlock" class="w-4 h-4 text-red-600"></i>
+                  <span>Insecure Key (20-bit Seed)</span>
+                </span>
+                <span
+                  class="px-2.5 py-0.5 text-[11px] font-extrabold bg-red-100 text-red-800 rounded-full border border-red-300">CRACKED</span>
+              </div>
+
+              <div class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span class="block text-[10px] uppercase font-bold text-slate-500">AES-GCM Trials &amp; Time</span>
+                    <span id="exp-weak-time" class="font-bold text-slate-800"></span>
+                  </div>
+                  <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span class="block text-[10px] uppercase font-bold text-slate-500">Real Decrypt Speed</span>
+                    <span id="exp-weak-speed" class="font-bold text-red-700 font-mono"></span>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <span class="block text-[10px] uppercase font-bold text-slate-500">GCM Tag Verified at Seed</span>
+                  <span id="exp-weak-seed" class="mono font-bold text-red-600"></span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <span class="block text-[10px] uppercase font-bold text-slate-500">Recovered AES-256 Key</span>
+                  <span id="exp-weak-key" class="mono font-bold text-slate-800 break-all"></span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-red-50 border border-red-200">
+                  <span class="block text-[10px] uppercase font-bold text-red-700">Decrypted Plaintext (Exposed)</span>
+                  <span id="exp-weak-plain" class="mono font-bold text-red-900 break-all"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Gated Strong Key Card -->
+            <div class="rounded-2xl border-2 border-emerald-200 bg-white p-5 shadow-xs space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-emerald-100">
+                <span class="text-sm font-bold text-emerald-950 flex items-center space-x-2">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                  <span>Gate-Approved HKDF Key (256-bit)</span>
+                </span>
+                <span
+                  class="px-2.5 py-0.5 text-[11px] font-extrabold bg-emerald-100 text-emerald-800 rounded-full border border-emerald-300">SURVIVED</span>
+              </div>
+
+              <div class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span class="block text-[10px] uppercase font-bold text-slate-500">AES-GCM Trials &amp; Time</span>
+                    <span id="exp-strong-time" class="font-bold text-slate-800"></span>
+                  </div>
+                  <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span class="block text-[10px] uppercase font-bold text-slate-500">Full 2<sup>256</sup> Space
+                      Time</span>
+                    <span id="exp-strong-margin" class="font-bold text-emerald-700 font-mono">~10<sup>63</sup>
+                      years</span>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <span class="block text-[10px] uppercase font-bold text-slate-500">GCM Tag Verification Result</span>
+                  <span class="font-bold text-emerald-700">0 / 1,048,576 valid tags &bull; 1,048,576 InvalidTag
+                    rejections</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <span class="block text-[10px] uppercase font-bold text-slate-500">Recovered Key</span>
+                  <span id="exp-strong-key" class="mono font-bold text-slate-500">Not found (keyspace is 2^256, not
+                    2^20)</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                  <span class="block text-[10px] uppercase font-bold text-emerald-700">Decrypted Plaintext</span>
+                  <span class="font-bold text-emerald-900">&check; Unreadable &mdash; ciphertext stayed locked after all
+                    2<sup>20</sup> trials</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Navigation Footer -->
+        <div class="flex items-center justify-between">
+          <button onclick="switchTab('vault')"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            &larr; Back to Key Vault
+          </button>
+          <button onclick="switchTab('custody')"
+            class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow-md shadow-brand-500/20 transition">
+            Proceed to Key Vault &amp; Custody &rarr;
+          </button>
+        </div>
+
       </div>
 
-    </div>
+      <!-- ============================================================== -->
+      <!-- TAB 5: THRESHOLD KEY PROTECTION & LIFECYCLE MANAGEMENT         -->
+      <!-- ============================================================== -->
+      <div id="tab-custody" class="tab-content hidden space-y-6">
+
+        <!-- Card 1: Module 3 Connection & Shamir Split Setup -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Module 5: Threshold Key Protection &amp; Lifecycle Custody
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Splits Module 3 keys using custom <b>Shamir's Secret Sharing
+                  (k-of-n)</b> over GF(2<sup>8</sup>), wraps every share with <b>Argon2id + AES-256-GCM</b>, and manages
+                key TTL, revocation, and rotation with <b>zero plaintext keys</b> stored in SQLite.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="custody-zero-plaintext-pill"
+                class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">0
+                Plaintext Keys Stored</span>
+              <span id="custody-kdf-pill"
+                class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Argon2id</span>
+            </div>
+          </div>
+
+          <!-- Module 3 Link Banner -->
+          <div id="custody-module3-banner"
+            class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-xs">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="link-2" class="w-4 h-4 text-brand-600 shrink-0"></i>
+              <span id="custody-module3-text">Checking Module 3 key derivation state...</span>
+            </div>
+            <button onclick="switchTab('vault')" id="btn-custody-goto-m3"
+              class="hidden px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shrink-0">Go
+              to Step 3</button>
+          </div>
+
+          <!-- Split & Encrypt Configuration -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-1">
+            <div class="md:col-span-3 space-y-1">
+              <label class="block text-[11px] font-bold text-slate-700">Target Key (from Module 3)</label>
+              <select id="custody-key-type"
+                class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-semibold text-slate-800">
+                <option value="aes-256">AES-256 Symmetric Key (32 B)</option>
+                <option value="ecdsa-p256">ECDSA P-256 Private Key (32 B)</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2 space-y-1">
+              <label class="block text-[11px] font-bold text-slate-700">Threshold (k)</label>
+              <input type="number" id="custody-k" min="2" max="15" value="3"
+                class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800">
+            </div>
+
+            <div class="md:col-span-2 space-y-1">
+              <label class="block text-[11px] font-bold text-slate-700">Total Shares (n)</label>
+              <input type="number" id="custody-n" min="2" max="20" value="5"
+                class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800">
+            </div>
+
+            <div class="md:col-span-2 space-y-1">
+              <label class="block text-[11px] font-bold text-slate-700">Key TTL (seconds)</label>
+              <input type="number" id="custody-ttl" min="5" max="31536000" value="3600"
+                class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-mono font-bold text-slate-800">
+              <div class="flex flex-wrap gap-1 pt-0.5">
+                <button type="button" onclick="setCustodyTtl(30)"
+                  class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">30s</button>
+                <button type="button" onclick="setCustodyTtl(300)"
+                  class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">5m</button>
+                <button type="button" onclick="setCustodyTtl(3600)"
+                  class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">1h</button>
+                <button type="button" onclick="setCustodyTtl(86400)"
+                  class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 rounded text-slate-700">24h</button>
+              </div>
+            </div>
+
+            <div class="md:col-span-3 space-y-1">
+              <label class="block text-[11px] font-bold text-slate-700">Share Custody Passphrase (min 8)</label>
+              <input type="password" id="custody-passphrase" value="fluxora-custody-2026"
+                placeholder="Argon2id share passphrase"
+                class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl font-medium text-slate-800">
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button onclick="protectModule3Key()" id="btn-custody-protect"
+              class="py-2.5 px-5 rounded-xl font-bold text-xs bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/20 transition flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
+              <i data-lucide="split" class="w-4 h-4"></i>
+              <span>Split Key into Encrypted Shares (k-of-n)</span>
+            </button>
+            <button onclick="exportCustodyMetadata()"
+              class="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition">
+              <i data-lucide="database" class="w-3.5 h-3.5 text-brand-600"></i>
+              <span>Export Vault Metadata JSON</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 2: Key Lifecycle Registry -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Key Lifecycle Vault Registry (SQLite Metadata)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Select any managed key version to inspect its encrypted shares,
+                verify recovery, revoke/expire, or rotate to a fresh version.</p>
+            </div>
+            <span id="custody-count-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0
+              Managed Keys</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs">
+              <thead
+                class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Key ID &amp; Version</th>
+                  <th class="py-2.5 px-3">Type</th>
+                  <th class="py-2.5 px-3">Threshold</th>
+                  <th class="py-2.5 px-3">SHA-256 Fingerprint</th>
+                  <th class="py-2.5 px-3">TTL Remaining</th>
+                  <th class="py-2.5 px-3 text-center">Lifecycle State</th>
+                  <th class="py-2.5 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="custody-keys-tbody" class="divide-y divide-slate-100 font-medium">
+                <tr>
+                  <td colspan="7" class="py-8 text-center text-slate-400">No keys protected yet. Derive a key in Step 3
+                    and click <b>Split Key into Encrypted Shares</b> above.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Card 3: Active Key Shares & Live 4-Demo Security Suite -->
+        <div id="custody-workspace" class="hidden space-y-6">
+
+          <!-- Encrypted Shares Grid -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <span>Encrypted Share Custody</span>
+                  <span id="custody-selected-badge"
+                    class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200 font-mono"></span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">Tick any <b>k</b> shares below for Threshold Recovery, or
+                  download individual Argon2id + AES-256-GCM <code>.eshare</code> envelopes.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-[11px] font-bold text-slate-600">Demo Passphrase:</label>
+                <input type="password" id="custody-demo-passphrase" value="fluxora-custody-2026"
+                  class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg font-medium w-44">
+              </div>
+            </div>
+
+            <div id="custody-shares-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+          </div>
+
+          <!-- 4 Live Security Demonstrations -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            <!-- Demo 1: Threshold Recovery (k-of-n) -->
+            <div class="bg-white rounded-2xl border-2 border-emerald-200 p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span
+                    class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center">1</span>
+                  <span>Threshold Recovery (k-of-n)</span>
+                </h3>
+                <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded-full">LAGRANGE
+                  INTERPOLATION</span>
+              </div>
+              <p class="text-xs text-slate-500">Select any <b>k</b> valid encrypted shares above (e.g., 3 of 5) and
+                reconstruct the exact key in memory without storing any plaintext on disk.</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="runThresholdRecovery()"
+                  class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5">
+                  <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                  <span>Reconstruct with Selected Shares</span>
+                </button>
+                <button onclick="selectDefaultThresholdShares()"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                  Pick 3 Valid Shares (#1, #3, #5)
+                </button>
+              </div>
+              <div id="custody-demo1-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
+            </div>
+
+            <!-- Demo 2: Theft Resistance (k-1 shares) -->
+            <div class="bg-white rounded-2xl border-2 border-amber-200 p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span
+                    class="w-6 h-6 rounded-full bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                  <span>Theft Resistance (k &minus; 1 Shares)</span>
+                </h3>
+                <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-full">ZERO KEY
+                  LEAKAGE</span>
+              </div>
+              <p class="text-xs text-slate-500">Simulates an attacker stealing <b>k &minus; 1</b> shares (e.g., 2 of 5):
+                verifies the threshold gate blocks recovery and raw Lagrange interpolation leaks zero bits.</p>
+              <button onclick="runTheftResistanceDemo()"
+                class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition flex items-center gap-1.5">
+                <i data-lucide="shield-off" class="w-3.5 h-3.5"></i>
+                <span>Attack with Only (k &minus; 1) Shares</span>
+              </button>
+              <div id="custody-demo2-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
+            </div>
+
+            <!-- Demo 3: Single-Byte Tamper Detection -->
+            <div class="bg-white rounded-2xl border-2 border-rose-200 p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span
+                    class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center">3</span>
+                  <span>Single-Byte Tamper Detection</span>
+                </h3>
+                <span class="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-800 rounded-full">ARGON2ID +
+                  AES-256-GCM</span>
+              </div>
+              <p class="text-xs text-slate-500">Flips a single byte inside an encrypted <code>.eshare</code> ciphertext
+                and proves AES-256-GCM immediately detects tampering and rejects the share.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="custody-tamper-share-select"
+                  class="px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl font-semibold text-slate-700"></select>
+                <button onclick="runTamperDetectionDemo()"
+                  class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition flex items-center gap-1.5">
+                  <i data-lucide="bug" class="w-3.5 h-3.5"></i>
+                  <span>Flip 1 Byte &amp; Verify Rejection</span>
+                </button>
+              </div>
+              <div id="custody-demo3-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
+            </div>
+
+            <!-- Demo 4: Revocation, TTL Expiration & Rotation -->
+            <div class="bg-white rounded-2xl border-2 border-brand-200 p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span
+                    class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-extrabold flex items-center justify-center">4</span>
+                  <span>Revocation, Expiration &amp; Key Rotation</span>
+                </h3>
+                <span class="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-800 rounded-full">KEY
+                  LIFECYCLE</span>
+              </div>
+              <p class="text-xs text-slate-500">Mark the selected key as <b>Revoked</b> or <b>Expired</b>, verify share
+                reconstruction is immediately blocked, then rotate to a fresh active key version (v+1).</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="revokeSelectedCustodyKey()"
+                  class="px-3 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition">Revoke
+                  (Compromised)</button>
+                <button onclick="expireSelectedCustodyKey()"
+                  class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition">Simulate
+                  TTL Expiry</button>
+                <button onclick="rotateSelectedCustodyKey()"
+                  class="px-3 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white transition">Rotate
+                  to Fresh Version</button>
+              </div>
+              <div id="custody-demo4-out" class="hidden p-3 rounded-xl text-xs space-y-1.5"></div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Card 4: Lifecycle Audit Log -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Custody &amp; Lifecycle Audit Log</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Immutable SQLite event trail of key splits, recoveries, blocked
+                access attempts, tamper rejections, revocations, and rotations.</p>
+            </div>
+            <button onclick="loadCustodyState()"
+              class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-slate-700">Refresh</button>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-64 overflow-y-auto">
+            <table class="w-full text-left text-xs">
+              <thead
+                class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 sticky top-0">
+                <tr>
+                  <th class="py-2 px-3">Timestamp (UTC)</th>
+                  <th class="py-2 px-3">Key ID</th>
+                  <th class="py-2 px-3">Event</th>
+                  <th class="py-2 px-3 text-center">Outcome</th>
+                  <th class="py-2 px-3">Details</th>
+                </tr>
+              </thead>
+              <tbody id="custody-audit-tbody" class="divide-y divide-slate-100 text-[11px]">
+                <tr>
+                  <td colspan="5" class="py-6 text-center text-slate-400">No lifecycle events recorded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Navigation Footer -->
+        <div class="flex items-center justify-between">
+          <button onclick="switchTab('attack')"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            &larr; Back to Attack &amp; NIST
+          </button>
+          <button onclick="switchTab('vault')"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            Return to Step 3 (Key Vault)
+          </button>
+        </div>
+
+      </div>
 
   </main>
 
   <!-- Save Vault Modal -->
-  <div id="modal-save-vault" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+  <div id="modal-save-vault"
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
       <h3 class="text-base font-bold text-slate-900">Save Encrypted Key Vault</h3>
-      <p class="text-xs text-slate-500">Protect your key vault on disk with Scrypt KDF (N=32768) + AES-256-GCM authenticated encryption.</p>
+      <p class="text-xs text-slate-500">Protect your key vault on disk with Scrypt KDF (N=32768) + AES-256-GCM
+        authenticated encryption.</p>
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Passphrase (min 8 chars):</label>
-          <input type="password" id="input-save-pass1" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-brand-500">
+          <input type="password" id="input-save-pass1"
+            class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-brand-500">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Passphrase:</label>
-          <input type="password" id="input-save-pass2" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-brand-500">
+          <input type="password" id="input-save-pass2"
+            class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-brand-500">
         </div>
         <p id="save-vault-error" class="text-xs font-semibold text-red-600 hidden"></p>
       </div>
       <div class="flex items-center justify-end space-x-2 pt-2">
-        <button onclick="hideModal('modal-save-vault')" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Cancel</button>
-        <button onclick="executeSaveVault()" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl hover:bg-brand-700">Save Vault</button>
+        <button onclick="hideModal('modal-save-vault')"
+          class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Cancel</button>
+        <button onclick="executeSaveVault()"
+          class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl hover:bg-brand-700">Save Vault</button>
       </div>
     </div>
   </div>
 
   <!-- Open Vault Modal -->
-  <div id="modal-open-vault" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+  <div id="modal-open-vault"
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
       <h3 class="text-base font-bold text-slate-900">Open Existing Key Vault</h3>
-      <p class="text-xs text-slate-500">Select a local <code class="mono">.evault</code> file and enter the passphrase used to encrypt it.</p>
+      <p class="text-xs text-slate-500">Select a local <code class="mono">.evault</code> file and enter the passphrase
+        used to encrypt it.</p>
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Vault File:</label>
-          <input type="file" id="input-open-file" accept=".evault" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+          <input type="file" id="input-open-file" accept=".evault"
+            class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Passphrase:</label>
-          <input type="password" id="input-open-pass" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-brand-500">
+          <input type="password" id="input-open-pass"
+            class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-brand-500">
         </div>
         <p id="open-vault-error" class="text-xs font-semibold text-red-600 hidden"></p>
       </div>
       <div class="flex items-center justify-end space-x-2 pt-2">
-        <button onclick="hideModal('modal-open-vault')" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Cancel</button>
-        <button onclick="executeOpenVault()" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl hover:bg-brand-700">Decrypt Vault</button>
+        <button onclick="hideModal('modal-open-vault')"
+          class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Cancel</button>
+        <button onclick="executeOpenVault()"
+          class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl hover:bg-brand-700">Decrypt
+          Vault</button>
       </div>
     </div>
   </div>
 
   <!-- Vault View Dialog Modal -->
-  <div id="modal-view-vault" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+  <div id="modal-view-vault"
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200">
         <h3 class="text-base font-bold text-slate-900">Decrypted Key Vault Contents</h3>
-        <button onclick="hideModal('modal-view-vault')" class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+        <button onclick="hideModal('modal-view-vault')"
+          class="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
       </div>
       <div id="view-vault-content" class="space-y-3 text-xs"></div>
       <div class="flex justify-end pt-2">
-        <button onclick="hideModal('modal-view-vault')" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl hover:bg-brand-700">Close</button>
+        <button onclick="hideModal('modal-view-vault')"
+          class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl hover:bg-brand-700">Close</button>
       </div>
     </div>
   </div>
@@ -1551,7 +1996,7 @@
       try {
         const res = await fetch('/api/test-camera', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ index: idx })
         });
         const data = await res.json();
@@ -1595,7 +2040,7 @@
       try {
         const res = await fetch('/api/harvest/start', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -1606,9 +2051,8 @@
         if (data.success) {
           document.getElementById('btn-start-harvest').classList.add('hidden');
           document.getElementById('btn-stop-harvest').classList.remove('hidden');
-          document.getElementById('btn-quick-capture').classList.add('hidden');
           document.getElementById('btn-reset-session').classList.remove('hidden');
-          
+
           const btnProceed = document.getElementById('btn-proceed-analyze');
           btnProceed.disabled = true;
           btnProceed.className = "py-3 px-4 rounded-xl font-bold text-sm bg-slate-100 text-slate-400 border border-slate-200 transition cursor-not-allowed flex items-center space-x-1.5 shrink-0";
@@ -1627,9 +2071,6 @@
           document.getElementById('live-indicator-dot').className = "relative inline-flex rounded-full h-3 w-3 bg-emerald-500";
           document.getElementById('live-status-label').textContent = "Live Ingestion Active";
           document.getElementById('live-status-label').className = "text-xs font-bold uppercase tracking-wider text-emerald-400";
-
-          document.getElementById('harvest-status-banner').className = "flex items-center space-x-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs";
-          document.getElementById('harvest-status-text').innerHTML = "<b>Streaming Live Entropy:</b> Harvesting physical noise. Click <b>Stop &amp; Finalize</b> when ready to analyze.";
 
           if (liveHarvestInterval) clearInterval(liveHarvestInterval);
           liveHarvestInterval = setInterval(pollLiveHarvestTelemetry, 140);
@@ -1697,7 +2138,6 @@
 
       document.getElementById('btn-stop-harvest').classList.add('hidden');
       document.getElementById('btn-start-harvest').classList.remove('hidden');
-      document.getElementById('btn-quick-capture').classList.remove('hidden');
 
       document.getElementById('live-indicator-ping').classList.add('hidden');
       document.getElementById('live-status-label').textContent = "Session Finalized & Locked";
@@ -1710,8 +2150,6 @@
         const data = await res.json();
         if (res.ok) {
           renderHarvestStreams(data.sources);
-          document.getElementById('harvest-status-banner').className = "flex items-center space-x-2 p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs";
-          document.getElementById('harvest-status-text').innerHTML = `<b>Session Finalized:</b> Harvested ${data.sources.length} source(s) (${data.passing_count} passed gate). Click <b>Analyze Session &rarr;</b> for the full gate charts.`;
 
           document.getElementById('badge-harvest').textContent = data.sources.length;
           document.getElementById('badge-harvest').classList.remove('hidden');
@@ -1729,57 +2167,6 @@
       }
     }
 
-    async function captureEntropyQuick() {
-      const payload = _gatherHarvestPayload();
-      if (!payload.use_camera && !payload.use_mic) {
-        showToast("Select at least one source (Webcam or Microphone).", "error");
-        return;
-      }
-
-      const btn = document.getElementById('btn-quick-capture');
-      const pbar = document.getElementById('harvest-progress-bar');
-      const statusBanner = document.getElementById('harvest-status-banner');
-      const statusText = document.getElementById('harvest-status-text');
-
-      btn.disabled = true;
-      pbar.classList.remove('hidden');
-      statusText.textContent = "Running quick 4,096-byte hardware capture...";
-
-      try {
-        const res = await fetch('/api/capture', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (res.ok) {
-          document.getElementById('harvest-live-dashboard').classList.add('hidden');
-          renderHarvestStreams(data.sources);
-          statusBanner.className = "flex items-center space-x-2 p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs";
-          statusText.innerHTML = `<b>Quick Capture Complete:</b> ${data.sources.length} source(s) gathered (${data.passing_count} passed gate). Click <b>Analyze Session &rarr;</b>.`;
-          document.getElementById('badge-harvest').textContent = data.sources.length;
-          document.getElementById('badge-harvest').classList.remove('hidden');
-          document.getElementById('btn-reset-session').classList.remove('hidden');
-
-          const btnAnalyze = document.getElementById('btn-proceed-analyze');
-          btnAnalyze.disabled = false;
-          btnAnalyze.className = "py-3 px-4 rounded-xl font-bold text-sm bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-500/20 transition flex items-center space-x-1.5 shrink-0";
-          lucide.createIcons();
-          showToast(`Quick capture complete (${data.passing_count}/${data.sources.length} passed gate).`, "success");
-        } else {
-          statusBanner.className = "flex items-center space-x-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs";
-          statusText.textContent = data.detail || "Capture failed.";
-          showToast(data.detail || "Capture failed.", "error");
-        }
-      } catch (e) {
-        statusText.textContent = e.message;
-        showToast(e.message, "error");
-      } finally {
-        btn.disabled = false;
-        pbar.classList.add('hidden');
-      }
-    }
-
     async function resetHarvestSession() {
       if (liveHarvestInterval) {
         clearInterval(liveHarvestInterval);
@@ -1792,15 +2179,12 @@
         document.getElementById('harvest-empty-state').classList.remove('hidden');
         document.getElementById('btn-start-harvest').classList.remove('hidden');
         document.getElementById('btn-stop-harvest').classList.add('hidden');
-        document.getElementById('btn-quick-capture').classList.remove('hidden');
         document.getElementById('btn-reset-session').classList.add('hidden');
 
         const btnAnalyze = document.getElementById('btn-proceed-analyze');
         btnAnalyze.disabled = true;
         btnAnalyze.className = "py-3 px-4 rounded-xl font-bold text-sm bg-slate-100 text-slate-400 border border-slate-200 transition cursor-not-allowed flex items-center space-x-1.5 shrink-0";
 
-        document.getElementById('harvest-status-banner').className = "flex items-center space-x-2 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs";
-        document.getElementById('harvest-status-text').innerHTML = "Select sources and click <b>Start Live Harvest</b> to stream physical randomness for as long as you want.";
         document.getElementById('badge-harvest').classList.add('hidden');
         document.getElementById('badge-analyze').classList.add('hidden');
         document.getElementById('badge-vault').classList.add('hidden');
@@ -1820,7 +2204,7 @@
         const isPass = src.verdict === 'PASS';
         const card = document.createElement('div');
         card.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3";
-        
+
         let headerHtml = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center space-x-2">
@@ -1920,7 +2304,7 @@
       try {
         const res = await fetch('/api/analyze', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ min_entropy: minEnt, method: method })
         });
         const data = await res.json();
@@ -2101,10 +2485,6 @@
           <td class="py-3 px-4 font-bold text-slate-800">${a.source}</td>
           <td class="py-3 px-3 text-right font-mono">${(a.shannon_entropy + 0.0).toFixed(4)}</td>
           <td class="py-3 px-3 text-right font-mono font-bold ${a.passes_entropy ? 'text-slate-800' : 'text-red-600'}">${(a.min_entropy + 0.0).toFixed(4)}</td>
-          <td class="py-3 px-3 text-right font-mono">${a.bit_balance === Infinity ? 'inf' : a.bit_balance.toFixed(4)}</td>
-          <td class="py-3 px-3 text-right font-mono">${a.mean_feature_avg.toFixed(2)}</td>
-          <td class="py-3 px-3 text-right font-mono">${a.var_feature_avg.toFixed(2)}</td>
-          <td class="py-3 px-3 text-right font-mono">${a.autocorr_feature_avg.toFixed(4)}</td>
           ${gateCell}
           <td class="py-3 px-4 text-center">
             <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${isPass ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
@@ -2329,7 +2709,7 @@
         appState.gcmAutoRun = true;
       }
       document.getElementById('vault-derivation-meta').textContent = `Derived from: ${data.passing_sources.join(', ')} | IKM: ${data.ikm_size_bytes.toLocaleString()} bytes (${data.ikm_size_bits.toLocaleString()} bits)`;
-      
+
       document.getElementById('field-salt').textContent = data.salt_hex;
       document.getElementById('field-pub').textContent = data.ecdsa_public_key_hex;
 
@@ -2719,7 +3099,7 @@
       enc.ghash_steps.forEach((st, i) => {
         const isLen = i === enc.ghash_steps.length - 1;
         addLine(isLen ? `Length block <span class="text-slate-400">(${st.block_hex})</span> &rarr; Y = (Y &oplus; length) &times; H =`
-                      : `${gcmEsc(st.label)} &rarr; Y = (Y &oplus; C${i + 1}) &times; H =`, st.y_hex);
+          : `${gcmEsc(st.label)} &rarr; Y = (Y &oplus; C${i + 1}) &times; H =`, st.y_hex);
       });
       addLine('AES-256(key, nonce ‖ 00000001) =', enc.ej0_hex);
       for (const l of lines) { await gcmScrambleText(l.v, l.hex, run); await gcmSleep(160, run); }
@@ -3083,7 +3463,7 @@
       try {
         const res = await fetch('/api/save-vault', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ passphrase: p1 })
         });
         const data = await res.json();
@@ -3119,7 +3499,7 @@
         try {
           const res = await fetch('/api/open-vault', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ passphrase: pass, vault_b64: b64 })
           });
           const result = await res.json();
@@ -3193,7 +3573,7 @@
           try {
             const errJson = await res.json();
             if (errJson.detail) detail = errJson.detail;
-          } catch (_) {}
+          } catch (_) { }
           showToast(detail, "error");
           return;
         }
@@ -3675,4 +4055,5 @@
     }
   </script>
 </body>
+
 </html>
