@@ -353,11 +353,6 @@
 
         <!-- Header Action Buttons -->
         <div class="flex items-center space-x-2">
-          <button onclick="downloadReport()"
-            class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition shadow-xs">
-            <i data-lucide="file-text" class="w-3.5 h-3.5 text-brand-600"></i>
-            <span class="hidden sm:inline">Export Report</span>
-          </button>
           <button onclick="showOpenVaultModal()"
             class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition shadow-xs">
             <i data-lucide="folder-open" class="w-3.5 h-3.5 text-slate-600"></i>
@@ -1215,47 +1210,6 @@
       <!-- ============================================================== -->
       <div id="tab-attack" class="tab-content hidden space-y-6">
 
-        <!-- NIST SP 800-22 Benchmark Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">NIST SP 800-22 Statistical Randomness Benchmark</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Evaluates uniformity &amp; bit independence (passes if <b>p-value
-                &ge; 0.01</b>) side-by-side: Raw Physical IKM vs. RFC 5869 HKDF Output.</p>
-          </div>
-
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
-            <table class="w-full text-left text-xs">
-              <thead
-                class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
-                <tr>
-                  <th class="py-3 px-4">NIST SP 800-22 Test Suite</th>
-                  <th class="py-3 px-3 text-right">Raw IKM (4,096 B) p-value</th>
-                  <th class="py-3 px-4 text-center">Raw Verdict</th>
-                  <th class="py-3 px-3 text-right">HKDF Stream (4,096 B) p-value</th>
-                  <th class="py-3 px-4 text-center">HKDF Verdict</th>
-                </tr>
-              </thead>
-              <tbody id="nist-table-body" class="divide-y divide-slate-100 font-medium">
-                <tr>
-                  <td colspan="5" class="py-8 text-center text-slate-400">Derive keys in Tab 3 to run the NIST SP 800-22
-                    benchmark suite.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Core Thesis Callout -->
-          <div
-            class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 flex items-start space-x-2.5 text-xs text-amber-950">
-            <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-            <div>
-              <b>Why Step 2 Gates Entropy Before Hashing:</b> Cryptographic extraction (HKDF/SHA-256) makes <i>any</i>
-              output pass NIST statistical tests—even if the raw hardware was stuck! Checking min-entropy and the NIST
-              SP 800-90B health tests <i>before</i> HKDF keeps predictable sensor noise out of your keys.
-            </div>
-          </div>
-        </div>
-
         <!-- Exploit Demo Card -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1269,26 +1223,6 @@
             <span id="exploit-target-pill"
               class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 shrink-0">Target: Standalone
               256-bit Key</span>
-          </div>
-
-          <!-- How it works (plain English) -->
-          <div
-            class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs text-slate-700 grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <span class="font-bold text-slate-900 block mb-0.5">How does the attacker know it found the right
-                key?</span>
-              The attacker only gets the public <b>nonce + ciphertext</b> (never either key) and runs real <code
-                class="mono text-[11px]">AESGCM.decrypt()</code> on every candidate. Wrong keys fail AES-GCM's 128-bit
-              authentication tag (<code class="mono text-[11px]">InvalidTag</code>); only the true key unlocks the tag
-              and reveals your text.
-            </div>
-            <div>
-              <span class="font-bold text-slate-900 block mb-0.5">Why does one crack and the other survive?</span>
-              The insecure key comes from a <b>20-bit seed</b> (2<sup>20</sup> = 1,048,576 possible keys), so searching
-              all 2<sup>20</sup> seeds is guaranteed to hit it. Your gated HKDF key has <b>256-bit entropy</b>
-              (2<sup>256</sup> keys), so testing 2<sup>20</sup> seeds covers ~0% of its keyspace and gets 1,048,576
-              <code class="mono text-[11px]">InvalidTag</code> rejections.
-            </div>
           </div>
 
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
@@ -1422,6 +1356,46 @@
 
           </div>
         </div>
+
+        <!-- Collapsible NIST SP 800-22 Benchmark Card -->
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-xs group">
+          <summary class="flex items-center justify-between p-5 cursor-pointer select-none list-none">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">NIST SP 800-22 Statistical Randomness Benchmark</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Evaluates uniformity &amp; bit independence (passes if <b>p-value &ge; 0.01</b>): Raw Physical IKM vs. RFC 5869 HKDF Output.</p>
+            </div>
+            <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 group-open:hidden shrink-0">Show Table</span>
+            <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hidden group-open:inline-block shrink-0">Hide Table</span>
+          </summary>
+
+          <div class="px-5 pb-5 pt-1 space-y-4 border-t border-slate-100">
+            <div class="overflow-x-auto rounded-xl border border-slate-200 mt-3">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                  <tr>
+                    <th class="py-3 px-4">NIST SP 800-22 Test Suite</th>
+                    <th class="py-3 px-3 text-right">Raw IKM (4,096 B) p-value</th>
+                    <th class="py-3 px-4 text-center">Raw Verdict</th>
+                    <th class="py-3 px-3 text-right">HKDF Stream (4,096 B) p-value</th>
+                    <th class="py-3 px-4 text-center">HKDF Verdict</th>
+                  </tr>
+                </thead>
+                <tbody id="nist-table-body" class="divide-y divide-slate-100 font-medium">
+                  <tr>
+                    <td colspan="5" class="py-8 text-center text-slate-400">Derive keys in Tab 3 to run the NIST SP 800-22 benchmark suite.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 flex items-start space-x-2.5 text-xs text-amber-950">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+              <div>
+                <b>Why Step 2 Gates Entropy Before Hashing:</b> Cryptographic extraction (HKDF/SHA-256) makes <i>any</i> output pass NIST statistical tests—even if the raw hardware was stuck! Checking min-entropy and the NIST SP 800-90B health tests <i>before</i> HKDF keeps predictable sensor noise out of your keys.
+              </div>
+            </div>
+          </div>
+        </details>
 
         <!-- Navigation Footer -->
         <div class="flex items-center justify-between">
