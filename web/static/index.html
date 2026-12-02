@@ -1076,21 +1076,6 @@
               <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-pub"></div>
             </div>
 
-            <!-- Signature Nonce -->
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <div
-                class="flex items-center justify-between text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-                <span>128-bit Signature Nonce (<code class="lowercase">info="signature-nonce-128"</code>)</span>
-                <div class="space-x-2">
-                  <button onclick="toggleMask('field-nonce', this)" id="toggle-field-nonce"
-                    class="text-slate-600 hover:text-slate-800 font-semibold lowercase">reveal</button>
-                  <button onclick="copyField('field-nonce')"
-                    class="text-brand-600 hover:text-brand-700 font-semibold lowercase">copy</button>
-                </div>
-              </div>
-              <div class="mono text-xs font-semibold text-slate-800 break-all select-all" id="field-nonce"
-                data-secret="true"></div>
-            </div>
           </div>
         </div>
 
@@ -2690,7 +2675,6 @@
       // Always refresh masked secrets cleanly so re-derivation never displays stale cached values
       setSecretField('field-aes', data.aes_key_hex);
       setSecretField('field-priv', data.ecdsa_private_key_hex);
-      setSecretField('field-nonce', data.signature_nonce_128_hex);
 
       document.getElementById('field-gcm-nonce').textContent = data.gcm_nonce_96_hex;
       document.getElementById('field-gcm-cipher').textContent = data.gcm_ciphertext_hex;
