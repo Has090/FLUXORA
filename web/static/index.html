@@ -1427,9 +1427,13 @@
               <i data-lucide="link-2" class="w-4 h-4 text-brand-600 shrink-0"></i>
               <span id="custody-module3-text">Checking Module 3 key derivation state...</span>
             </div>
-            <button onclick="switchTab('vault')" id="btn-custody-goto-m3"
-              class="hidden px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shrink-0">Go
-              to Step 3</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="demoInitKeys()" id="btn-custody-demo-init"
+                class="hidden px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px]">Demo Mode: Load Keys</button>
+              <button onclick="switchTab('vault')" id="btn-custody-goto-m3"
+                class="hidden px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shrink-0">Go
+                to Step 3</button>
+            </div>
           </div>
 
           <!-- Split & Encrypt Configuration -->
@@ -3635,17 +3639,20 @@
       const m3Banner = document.getElementById('custody-module3-banner');
       const m3Text = document.getElementById('custody-module3-text');
       const m3Btn = document.getElementById('btn-custody-goto-m3');
+      const demoBtn = document.getElementById('btn-custody-demo-init');
       const btnProtect = document.getElementById('btn-custody-protect');
 
       if (data.has_module3_vault) {
         m3Banner.className = "flex items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs";
         m3Text.innerHTML = `<b>Connected to Module 3 Key Vault:</b> Ready to split HKDF-derived keys from <b>${gcmEsc((data.module3_sources || []).join(', '))}</b>. AES-256 fingerprint: <code class="mono font-bold">${gcmEsc((data.module3_aes_fingerprint || '').slice(0, 16))}...</code>`;
         m3Btn.classList.add('hidden');
+        demoBtn.classList.add('hidden');
         btnProtect.disabled = false;
       } else {
         m3Banner.className = "flex items-center justify-between gap-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs";
         m3Text.innerHTML = `<b>Waiting for Module 3 Output:</b> Harvest entropy (Step 1), verify the Security Gate (Step 2), and derive cryptographic keys in Step 3 first.`;
         m3Btn.classList.remove('hidden');
+        demoBtn.classList.remove('hidden');
         btnProtect.disabled = true;
       }
 
@@ -3799,6 +3806,29 @@
         `;
         tbody.appendChild(tr);
       });
+    }
+
+    async function demoInitKeys() {
+      const btn = document.getElementById('btn-custody-demo-init');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/demo/init-keys', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Demo initialization failed.", "error");
+          return;
+        }
+        // Reload custody state to show the demo key
+        renderCustodyState(data.state);
+        showToast("✓ Demo vault and keys loaded successfully. Module 5 is now ready to test.", "success");
+      } catch (e) {
+        showToast(e.message || "Failed to initialize demo keys.", "error");
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function protectModule3Key() {

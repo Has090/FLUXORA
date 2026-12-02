@@ -697,6 +697,46 @@ def export_session_report():
 # Module 5: Threshold Key Protection & Lifecycle Management API
 # ---------------------------------------------------------------------------
 
+def _init_demo_vault() -> Dict[str, Any]:
+    """Initialize a mock vault with demo keys for testing Module 5 in isolation."""
+    # Create mock entropy data to seed the vault
+    mock_entropy = {
+        "Demo Sensor (Webcam)": os.urandom(4096),
+        "Demo Sensor (Microphone)": os.urandom(4096),
+    }
+
+    # Derive demo keys using the same HKDF pipeline as real entropy
+    demo_vault = keyderive.derive_keys_and_streams(mock_entropy)
+    return demo_vault
+
+
+def _register_demo_key_in_custody(
+    secret: bytes,
+    passphrase: str = "demo-passphrase-12345",
+    threshold_k: int = 3,
+    total_shares_n: int = 5,
+    ttl_seconds: int = 7200,
+) -> Optional[Dict[str, Any]]:
+    """Register a demo key with the custody vault for Module 5 testing."""
+    try:
+        key_meta = state.custody_vault.register_key(
+            secret=secret,
+            passphrase=passphrase,
+            threshold_k=threshold_k,
+            total_shares_n=total_shares_n,
+            ttl_seconds=ttl_seconds,
+            key_type="aes-256",
+            label="Demo Key (Module 5 Testing)",
+            source_names=["Demo Sensor (Webcam)", "Demo Sensor (Microphone)"],
+            family_id="demo-key",
+            version=1,
+        )
+        return key_meta
+    except Exception as exc:
+        print(f"Failed to register demo key: {exc}")
+        return None
+
+
 def _custody_state_payload() -> Dict[str, Any]:
     keys = state.custody_vault.list_keys()
     events = state.custody_vault.get_audit_log(limit=60)
@@ -721,6 +761,36 @@ def _custody_state_payload() -> Dict[str, Any]:
 @app.get("/api/custody/state")
 def get_custody_state():
     return _custody_state_payload()
+
+
+@app.post("/api/demo/init-keys")
+def demo_init_keys():
+    """Initialize demo vault and register a demo key in Module 5 for testing without full pipeline."""
+    try:
+        # Initialize mock vault with demo entropy
+        state.vault = _init_demo_vault()
+
+        # Register demo AES-256 key in custody vault
+        demo_key = _register_demo_key_in_custody(
+            secret=state.vault["aes_key"],
+            passphrase="demo-passphrase",
+            threshold_k=3,
+            total_shares_n=5,
+            ttl_seconds=7200,  # 2 hours
+        )
+
+        if demo_key is None:
+            raise HTTPException(status_code=500, detail="Failed to register demo key in custody vault.")
+
+        return {
+            "success": True,
+            "message": "Demo vault and keys initialized successfully",
+            "vault_fingerprint": lifecycle_vault.key_fingerprint(state.vault["aes_key"]),
+            "demo_key": demo_key,
+            "state": _custody_state_payload(),
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Demo initialization failed: {str(exc)}")
 
 
 @app.post("/api/custody/protect")
